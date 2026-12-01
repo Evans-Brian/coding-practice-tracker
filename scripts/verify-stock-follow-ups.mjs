@@ -8,8 +8,8 @@ async function loadModule(entry){
 }
 
 const {stockFollowUps}=await loadModule('app/stock-follow-ups-data.ts');
-const {supplementalPracticeQuestions}=await loadModule('app/supplemental-practice-data.ts');
-const supplementalSlugs=new Set(supplementalPracticeQuestions.map(q=>q.slug));
+const {supplementalPracticeQuestions,additionalPracticeQuestions}=await loadModule('app/supplemental-practice-data.ts');
+const supplementalSlugs=new Set([...supplementalPracticeQuestions,...additionalPracticeQuestions].map(q=>q.slug));
 const {studyQuestions,neetcodeQuestions,dashboardQuestions,neetcodeTopics,allowedQuestionSlugs,eligibleQuestions}=await loadModule('app/study-catalog.ts');
 const {questions:originalQuestions}=await loadModule('app/questions.ts');
 const {retiredPracticeSlugs}=await loadModule('app/practice-exclusions.ts');

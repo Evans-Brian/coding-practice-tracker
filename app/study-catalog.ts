@@ -3,7 +3,7 @@ import googleSource from './google-top50-data.json' with {type: 'json'};
 import googleLastMonthSource from './google-last-month-data.json' with {type:'json'};
 import historySource from './history-practice-source.json' with {type:'json'};
 import {stockFollowUps} from './stock-follow-ups-data';
-import {supplementalPracticeQuestions} from './supplemental-practice-data';
+import {supplementalPracticeQuestions,additionalPracticeQuestions} from './supplemental-practice-data';
 import {commonPracticeCandidates} from './common-practice-candidates';
 import {questions, isCurrentQuestion} from './questions';
 import {type Progress} from './progress-state';
@@ -120,12 +120,23 @@ const supplementalQuestions:StudyQuestion[]=[
 // Public definitions make any selected Common 50 problem trackable by its
 // canonical ID. Membership stays private; older catalog orders remain intact.
 const supplementalSlugs=new Set(supplementalQuestions.map(question=>question.slug));
-const allQuestions:StudyQuestion[]=[
+const commonPoolQuestions:StudyQuestion[]=[
   ...supplementalQuestions,
   ...commonPracticeCandidates.filter(question=>!supplementalSlugs.has(question.slug)).map((question,index)=>({
     name:question.name,slug:question.slug,difficulty:question.difficulty,theme:'Other practice',
     kind:'leetcode' as const,grind75:false,commonPractice:true,bucket:neetcodeTopics.length,
     order:supplementalQuestions.length+index+1,
+  })),
+];
+// Keep every earlier definition, including the full Common pool, in place.
+// These public IDs become visible in Repeat/Done only after saved progress.
+const commonPoolSlugs=new Set(commonPoolQuestions.map(question=>question.slug));
+const allQuestions:StudyQuestion[]=[
+  ...commonPoolQuestions,
+  ...additionalPracticeQuestions.filter(question=>!commonPoolSlugs.has(question.slug)).map((question,index)=>({
+    name:question.name,slug:question.slug,difficulty:question.difficulty,theme:'Other practice',
+    kind:'leetcode' as const,grind75:false,bucket:neetcodeTopics.length,
+    order:commonPoolQuestions.length+index+1,
   })),
 ];
 export const allowedQuestionSlugs = new Set(allQuestions.map(q=>q.slug));

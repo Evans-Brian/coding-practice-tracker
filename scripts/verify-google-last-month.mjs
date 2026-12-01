@@ -13,8 +13,8 @@ const {dashboardQuestions,neetcodeQuestions,neetcodeTopics,studyQuestions,allowe
 const {questions:originalQuestions}=await loadModule('app/questions.ts');
 const {retiredPracticeSlugs}=await loadModule('app/practice-exclusions.ts');
 const {blankProgress,isCompleted}=await loadModule('app/progress-state.ts');
-const {supplementalPracticeQuestions}=await loadModule('app/supplemental-practice-data.ts');
-const supplementalSlugs=new Set(supplementalPracticeQuestions.map(q=>q.slug));
+const {supplementalPracticeQuestions,additionalPracticeQuestions}=await loadModule('app/supplemental-practice-data.ts');
+const supplementalSlugs=new Set([...supplementalPracticeQuestions,...additionalPracticeQuestions].map(q=>q.slug));
 const historySource=JSON.parse(await readFile('app/history-practice-source.json','utf8'));
 
 assert.equal(snapshot.company,'Google');

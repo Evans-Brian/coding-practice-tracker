@@ -7,6 +7,7 @@ const {commonPracticeCandidates:pool,commonPracticeCandidateSlugs,commonPractice
 const {studyQuestions,allowedQuestionSlugs,eligibleQuestions,neetcodeQuestions,dashboardQuestions}=await load('app/study-catalog.ts');
 const {blankProgress,isCompleted}=await load('app/progress-state.ts');
 const {difficultyPointUnits,questionPoints}=await load('app/points-model.ts');
+const {additionalPracticeQuestions}=await load('app/supplemental-practice-data.ts');
 const source=JSON.parse(await readFile('app/common-practice-candidates-data.json','utf8'));
 assert.equal(pool.length,450);
 assert.equal(commonPracticeCandidateSlugs.size,pool.length);
@@ -38,7 +39,28 @@ for(const [index,entry] of pool.entries()){
   }
 }
 assert(appended>0);
-assert.equal(all.length,262+appended);
+assert.deepEqual(additionalPracticeQuestions.map(q=>[q.leetcodeId,q.name,q.slug,q.difficulty]),[
+  [140,'Word Break II','word-break-ii','Hard'],
+  [282,'Expression Add Operators','expression-add-operators','Hard'],
+]);
+assert.equal(all.length,262+appended+additionalPracticeQuestions.length);
+for(const [index,entry] of additionalPracticeQuestions.entries()){
+  const canonical=lookup.get(entry.slug);assert(canonical,entry.slug);
+  assert(allowedQuestionSlugs.has(entry.slug),entry.slug);
+  assert.equal(canonical.name,entry.name,entry.slug);
+  assert.equal(canonical.kind,'leetcode',entry.slug);
+  assert.equal(canonical.difficulty,'Hard',entry.slug);
+  assert.equal(questionPoints(entry.slug,difficultyPointUnits[canonical.difficulty]),2,entry.slug);
+  assert.equal(canonical.order,262+appended+index+1,entry.slug);
+  assert.equal(all.indexOf(canonical),262+appended+index,entry.slug);
+  assert(!canonical.neetcode150&&!canonical.dashboardExtra&&!canonical.googleTop50&&!canonical.googleLastMonth&&!canonical.commonPractice,entry.slug);
+  assert(!commonPracticeCandidateSlugs.has(entry.slug),entry.slug);
+  assert(!untouched.some(q=>q.slug===entry.slug),entry.slug);
+  const progress={[entry.slug]:{...blankProgress,completions:1,submitted:true,repeat:index===0}};
+  const eligible=eligibleQuestions('all',progress).filter(q=>isCompleted(progress[q.slug]??blankProgress));
+  assert.deepEqual(eligible.map(q=>q.slug),[entry.slug]);
+  assert.equal(progress[entry.slug].repeat,index===0);
+}
 const completed=eligibleQuestions('all',saved).filter(q=>isCompleted(saved[q.slug]??blankProgress));
 assert.equal(completed.length,appended);
 assert(completed.some(q=>saved[q.slug].repeat));assert(completed.some(q=>!saved[q.slug].repeat));
