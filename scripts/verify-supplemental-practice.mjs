@@ -18,7 +18,7 @@ assert.deepEqual(supplementalPracticeQuestions.map(q=>[q.leetcodeId,q.name,q.slu
   [975,'Odd Even Jump','odd-even-jump','Hard'],
 ]);
 assert.equal(neetcodeQuestions.length,150);
-assert.equal(dashboardQuestions.length,157);
+assert.equal(dashboardQuestions.length,160);
 assert.equal(googleTop50Snapshot.questions.length,50);
 assert.equal(googleLastMonthSnapshot.questions.length,97);
 

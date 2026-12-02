@@ -20,7 +20,7 @@ const inRange = (value, label, minimum = 0, maximum = 100) => {
   assert(Number.isFinite(value) && value >= minimum && value <= maximum, `${label}: ${value}`);
 };
 
-assert.equal(dashboardQuestions.length, 157);
+assert.equal(dashboardQuestions.length, 160);
 assert.equal(relevanceMetadata.trackedQuestionCount, 152);
 assert.deepEqual(relevanceMetadata, data.metadata);
 assert.deepEqual(relevanceCompanies, data.companies);
@@ -97,7 +97,7 @@ for (const question of dashboardQuestions) {
     }
   }
 }
-assert.equal(outsideSnapshot, 5);
+assert.equal(outsideSnapshot, 8);
 assert.equal(withEvidence+withoutEvidence+outsideSnapshot, dashboardQuestions.length-retiredPracticeSlugs.size);
 assert.equal(Object.values(data.questions).filter(evidence=>evidence.companyCount>0).length, 147);
 assert.equal(relevanceMetadata.trackedQuestionsWithEvidence, 147);
@@ -186,4 +186,4 @@ const rankedDp=dashboardQuestions.filter(q=>q.theme==='2-D Dynamic Programming')
 assert.deepEqual(rankedDp.slice(0,3).map(q=>q.slug), ['unique-paths','distinct-subsequences','burst-balloons']);
 assert(rankedDp.every((q,index)=>classifyQuestionTier(q)===(index<3?'prioritized':'medium')));
 
-console.log('Verified: bounded active-question scores, preserved 152-question evidence snapshot, five later additions with honest fallbacks, top-three 2-D DP priorities, retired practice omitted, 25 company lists, sparse-evidence weighting, monotonic inputs, and source explanations.');
+console.log('Verified: bounded active-question scores, preserved 152-question evidence snapshot, eight later additions with honest fallbacks, top-three 2-D DP priorities, retired practice omitted, 25 company lists, sparse-evidence weighting, monotonic inputs, and source explanations.');

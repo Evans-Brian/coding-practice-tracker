@@ -5,6 +5,7 @@ import historySource from './history-practice-source.json' with {type:'json'};
 import {stockFollowUps} from './stock-follow-ups-data';
 import {supplementalPracticeQuestions,additionalPracticeQuestions} from './supplemental-practice-data';
 import {commonPracticeCandidates} from './common-practice-candidates';
+import {stackPracticeDefinitions,stackPracticeSlugs} from './stack-practice-data';
 import {questions, isCurrentQuestion} from './questions';
 import {type Progress} from './progress-state';
 import {retiredPracticeSlugs} from './practice-exclusions';
@@ -34,7 +35,7 @@ export const neetcodeQuestions: StudyQuestion[] = source
   .sort((a, b) => a.bucket - b.bucket)
   .map((question, index) => ({...question, order: index + 1}));
 
-export const extraPracticeQuestions: StudyQuestion[] = [
+const baseExtraPracticeQuestions: StudyQuestion[] = [
   {name:'Find First and Last Position of Element in Sorted Array',slug:'find-first-and-last-position-of-element-in-sorted-array',difficulty:'Medium' as const,theme:'Binary Search'},
   {name:'Find Peak Element',slug:'find-peak-element',difficulty:'Medium' as const,theme:'Binary Search'},
   // Highest-frequency new matches in Google's three-month Greedy list, checked Nov 2, 2026.
@@ -52,18 +53,18 @@ export const extraPracticeQuestions: StudyQuestion[] = [
   dashboardExtra:true,
 }));
 
-export const dashboardQuestions:StudyQuestion[]=[...neetcodeQuestions,...extraPracticeQuestions]
+const baseDashboardQuestions:StudyQuestion[]=[...neetcodeQuestions,...baseExtraPracticeQuestions]
   .sort((a,b)=>a.bucket-b.bucket);
-const dashboardSlugs = new Set(dashboardQuestions.map(q => q.slug));
+const dashboardSlugs = new Set(baseDashboardQuestions.map(q => q.slug));
 const googleSlugs = new Set(googleSource.questions.map(q => q.slug));
 const googleLastMonthSlugs=new Set(googleLastMonthSource.questions.map(q=>q.slug));
 
 // Keep all existing question IDs, metadata, and display orders stable. Google-only
 // additions live in Other practice and do not enlarge the main NeetCode catalog.
 const existingQuestions: StudyQuestion[] = [
-  ...dashboardQuestions.map(q=>retiredPracticeSlugs.has(q.slug)?{...q,bucket:neetcodeTopics.length}:q),
+  ...baseDashboardQuestions.map(q=>retiredPracticeSlugs.has(q.slug)?{...q,bucket:neetcodeTopics.length}:q),
   ...questions.filter(q => !dashboardSlugs.has(q.slug)).map((q, index) => ({
-    ...q, bucket: neetcodeTopics.length, order: dashboardQuestions.length + index + 1,
+    ...q, bucket: neetcodeTopics.length, order: baseDashboardQuestions.length + index + 1,
   })),
 ];
 const existingSlugs=new Set(existingQuestions.map(q=>q.slug));
@@ -131,7 +132,7 @@ const commonPoolQuestions:StudyQuestion[]=[
 // Keep every earlier definition, including the full Common pool, in place.
 // These public IDs become visible in Repeat/Done only after saved progress.
 const commonPoolSlugs=new Set(commonPoolQuestions.map(question=>question.slug));
-const allQuestions:StudyQuestion[]=[
+const priorCatalogQuestions:StudyQuestion[]=[
   ...commonPoolQuestions,
   ...additionalPracticeQuestions.filter(question=>!commonPoolSlugs.has(question.slug)).map((question,index)=>({
     name:question.name,slug:question.slug,difficulty:question.difficulty,theme:'Other practice',
@@ -139,6 +140,25 @@ const allQuestions:StudyQuestion[]=[
     order:commonPoolQuestions.length+index+1,
   })),
 ];
+// Add only unknown public IDs at the end, then promote the requested Stack
+// practice using canonical IDs. Earlier orders and private progress stay intact.
+const priorCatalogSlugs=new Set(priorCatalogQuestions.map(question=>question.slug));
+const allQuestions:StudyQuestion[]=[
+  ...priorCatalogQuestions,
+  ...stackPracticeDefinitions.filter(question=>!priorCatalogSlugs.has(question.slug)).map((question,index)=>({
+    name:question.name,slug:question.slug,difficulty:question.difficulty,theme:'Stack',
+    kind:'leetcode' as const,grind75:false,bucket:neetcodeTopics.indexOf('Stack'),
+    order:priorCatalogQuestions.length+index+1,
+  })),
+].map(question=>stackPracticeSlugs.has(question.slug)?{
+  ...question,theme:'Stack',bucket:neetcodeTopics.indexOf('Stack'),dashboardExtra:true,
+}:question);
+
+export const stackPracticeQuestions:StudyQuestion[]=stackPracticeDefinitions.map(definition=>allQuestions.find(question=>question.slug===definition.slug)!);
+export const extraPracticeQuestions:StudyQuestion[]=[...baseExtraPracticeQuestions,...stackPracticeQuestions];
+export const dashboardQuestions:StudyQuestion[]=[...baseDashboardQuestions,...stackPracticeQuestions]
+  .sort((a,b)=>a.bucket-b.bucket);
+
 export const allowedQuestionSlugs = new Set(allQuestions.map(q=>q.slug));
 
 export function studyQuestions(catalog: StudyCatalog): StudyQuestion[] {

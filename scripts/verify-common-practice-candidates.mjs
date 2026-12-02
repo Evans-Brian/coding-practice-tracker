@@ -8,12 +8,13 @@ const {studyQuestions,allowedQuestionSlugs,eligibleQuestions,neetcodeQuestions,d
 const {blankProgress,isCompleted}=await load('app/progress-state.ts');
 const {difficultyPointUnits,questionPoints}=await load('app/points-model.ts');
 const {additionalPracticeQuestions}=await load('app/supplemental-practice-data.ts');
+const {stackPracticeDefinitions,stackPracticeSlugs}=await load('app/stack-practice-data.ts');
 const source=JSON.parse(await readFile('app/common-practice-candidates-data.json','utf8'));
 assert.equal(pool.length,450);
 assert.equal(commonPracticeCandidateSlugs.size,pool.length);
 assert.equal(new Set(pool.map(q=>q.frontendId)).size,pool.length);
 assert.equal(commonPracticeSources[0].commit,'2736633bf3d8a81115b10f299306be91cf822f39');
-assert.equal(neetcodeQuestions.length,150);assert.equal(dashboardQuestions.length,157);
+assert.equal(neetcodeQuestions.length,150);assert.equal(dashboardQuestions.length,160);
 const all=studyQuestions('all'),lookup=new Map(all.map(q=>[q.slug,q]));
 assert.equal(lookup.size,all.length);
 assert.equal(lookup.get('maximum-number-of-points-with-cost').order,261);
@@ -33,8 +34,9 @@ for(const [index,entry] of pool.entries()){
   assert.equal(questionPoints(entry.slug,difficultyPointUnits[canonical.difficulty]),{Easy:.5,Medium:1,Hard:2}[canonical.difficulty],entry.slug);
   if(canonical.commonPractice){
     appended++;assert.equal(canonical.order,262+appended,entry.slug);
-    assert(!canonical.neetcode150&&!canonical.dashboardExtra,entry.slug);
-    assert(!untouched.some(q=>q.slug===entry.slug),entry.slug);
+    assert(!canonical.neetcode150,entry.slug);
+    assert.equal(!!canonical.dashboardExtra,stackPracticeSlugs.has(entry.slug),entry.slug);
+    assert.equal(untouched.some(q=>q.slug===entry.slug),stackPracticeSlugs.has(entry.slug),entry.slug);
     saved[entry.slug]={...blankProgress,completions:1,submitted:true,repeat:appended%2===0};
   }
 }
@@ -43,7 +45,7 @@ assert.deepEqual(additionalPracticeQuestions.map(q=>[q.leetcodeId,q.name,q.slug,
   [140,'Word Break II','word-break-ii','Hard'],
   [282,'Expression Add Operators','expression-add-operators','Hard'],
 ]);
-assert.equal(all.length,262+appended+additionalPracticeQuestions.length);
+assert.equal(all.length,262+appended+additionalPracticeQuestions.length+1);
 for(const [index,entry] of additionalPracticeQuestions.entries()){
   const canonical=lookup.get(entry.slug);assert(canonical,entry.slug);
   assert(allowedQuestionSlugs.has(entry.slug),entry.slug);
@@ -61,8 +63,26 @@ for(const [index,entry] of additionalPracticeQuestions.entries()){
   assert.deepEqual(eligible.map(q=>q.slug),[entry.slug]);
   assert.equal(progress[entry.slug].repeat,index===0);
 }
+assert.deepEqual(stackPracticeDefinitions.map(q=>[q.leetcodeId,q.slug,q.difficulty]),[
+  [946,'validate-stack-sequences','Medium'],[402,'remove-k-digits','Medium'],[636,'exclusive-time-of-functions','Medium'],
+]);
+for(const entry of stackPracticeDefinitions){
+  const canonical=lookup.get(entry.slug);assert(canonical,entry.slug);
+  assert(allowedQuestionSlugs.has(entry.slug),entry.slug);
+  assert.equal(canonical.difficulty,'Medium',entry.slug);
+  assert.equal(canonical.theme,'Stack',entry.slug);
+  assert.equal(canonical.bucket,3,entry.slug);
+  assert.equal(canonical.dashboardExtra,true,entry.slug);
+  assert(!canonical.neetcode150,entry.slug);
+  assert.equal(questionPoints(entry.slug,difficultyPointUnits[canonical.difficulty]),1,entry.slug);
+  assert.equal(dashboardQuestions.filter(q=>q.slug===entry.slug).length,1,entry.slug);
+  assert.equal(dashboardQuestions.find(q=>q.slug===entry.slug),canonical,entry.slug);
+}
+const exclusiveTime=lookup.get('exclusive-time-of-functions');
+assert.equal(exclusiveTime.order,all.length);
+assert.equal(all.at(-1),exclusiveTime);
 const completed=eligibleQuestions('all',saved).filter(q=>isCompleted(saved[q.slug]??blankProgress));
 assert.equal(completed.length,appended);
 assert(completed.some(q=>saved[q.slug].repeat));assert(completed.some(q=>!saved[q.slug].repeat));
-assert.equal(eligibleQuestions('neetcode',null).length,157);
+assert.equal(eligibleQuestions('neetcode',null).length,160);
 console.log('Verified: public candidate provenance, canonical progress/API IDs, difficulty points, private-membership separation, Repeat/Done eligibility, and stable prior/main catalog orders.');

@@ -47,11 +47,16 @@ for(const [index,entry] of snapshot.questions.entries()){
 // The API's all-catalog lookup accepts new Google questions, while the main
 // NeetCode catalog and every older question's metadata/order stay stable.
 assert.equal(neetcodeQuestions.length,150);
-assert.equal(dashboardQuestions.length,157);
-const dashboardSlugs=new Set(dashboardQuestions.map(q=>q.slug));
+assert.equal(dashboardQuestions.length,160);
+// Later Stack extras keep their canonical orders; reconstruct the original
+// 157-question dashboard when checking the older catalog's exact metadata.
+const stackSlugs=new Set(['validate-stack-sequences','remove-k-digits','exclusive-time-of-functions']);
+const historicalDashboard=dashboardQuestions.filter(q=>!stackSlugs.has(q.slug));
+assert.equal(historicalDashboard.length,157);
+const dashboardSlugs=new Set(historicalDashboard.map(q=>q.slug));
 const priorAll=[
-  ...dashboardQuestions.map(q=>retiredPracticeSlugs.has(q.slug)?{...q,bucket:neetcodeTopics.length}:q),
-  ...originalQuestions.filter(q=>!dashboardSlugs.has(q.slug)).map((q,index)=>({...q,bucket:neetcodeTopics.length,order:dashboardQuestions.length+index+1})),
+  ...historicalDashboard.map(q=>retiredPracticeSlugs.has(q.slug)?{...q,bucket:neetcodeTopics.length}:q),
+  ...originalQuestions.filter(q=>!dashboardSlugs.has(q.slug)).map((q,index)=>({...q,bucket:neetcodeTopics.length,order:historicalDashboard.length+index+1})),
 ];
 for(const expected of priorAll){
   const {googleTop50,googleLastMonth,...actual}=lookup.get(expected.slug);
@@ -74,4 +79,4 @@ assert.equal(repeated.filter(q=>q.slug==='two-sum').length,1);
 assert.equal(googleTop50Questions.find(q=>q.slug==='two-sum').slug,repeated[0].slug);
 assert.deepEqual(progress,before);
 
-console.log('Verified: 50 unique Google questions, descending source frequency, visible difficulties, shared API/progress IDs, stable existing catalog metadata, and unchanged NeetCode 150/main practice.');
+console.log('Verified: 50 unique Google questions, descending source frequency, visible difficulties, shared API/progress IDs, stable older catalog metadata, and unchanged NeetCode 150 membership.');

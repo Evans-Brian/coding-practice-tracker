@@ -10,8 +10,8 @@ const {dashboardQuestions, neetcodeTopics, studyQuestions, eligibleQuestions} = 
 const {retiredPracticeSlugs} = await loadModule('app/practice-exclusions.ts');
 const {studyTiers, neetcodeSections, sectionForQuestion, classifyQuestionTier} = await loadModule('app/study-priorities.ts');
 
-assert.equal(dashboardQuestions.length, 157);
-assert.equal(new Set(dashboardQuestions.map(question => question.slug)).size, 157);
+assert.equal(dashboardQuestions.length, 160);
+assert.equal(new Set(dashboardQuestions.map(question => question.slug)).size, 160);
 assert.deepEqual(studyTiers.map(tier => tier.id), ['prioritized', 'medium', 'not-prioritized']);
 assert.equal(neetcodeSections.length, 22);
 assert.equal(new Set(neetcodeSections.map(section => section.id)).size, neetcodeSections.length);
@@ -39,7 +39,7 @@ for (const question of dashboardQuestions) {
 }
 
 const expectedCounts = {
-  prioritized: {total: 123, difficulties: [21, 87, 15]},
+  prioritized: {total: 126, difficulties: [21, 90, 15]},
   medium: {total: 11, difficulties: [0, 7, 4]},
   'not-prioritized': {total: 20, difficulties: [7, 10, 3]},
 };
@@ -118,4 +118,12 @@ for(const question of dashboardQuestions.filter(q=>q.theme==='2-D Dynamic Progra
   assert.equal(sectionForQuestion(question).relevance, 59);
 }
 
-console.log('Verified: 157 unique catalog questions, ordered tiers (123 / 11 / 20), 4Sum in Two Pointers, Advanced Graphs and three selected 2-D DP problems prioritized, preserved retired history, stable anchors, and LRU Cache first in Medium Priority.');
+for(const slug of ['validate-stack-sequences','remove-k-digits','exclusive-time-of-functions']){
+  const question=dashboardQuestions.find(q=>q.slug===slug);
+  assert.equal(question?.difficulty,'Medium',slug);
+  assert.equal(question?.dashboardExtra,true,slug);
+  assert.equal(sectionForQuestion(question).id,'bucket-3',slug);
+  assert.equal(classifyQuestionTier(question),'prioritized',slug);
+}
+
+console.log('Verified: 160 unique catalog questions, ordered tiers (126 / 11 / 20), three additional prioritized Medium Stack problems, 4Sum in Two Pointers, Advanced Graphs and three selected 2-D DP problems prioritized, preserved retired history, stable anchors, and LRU Cache first in Medium Priority.');

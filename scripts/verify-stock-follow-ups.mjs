@@ -10,6 +10,7 @@ async function loadModule(entry){
 const {stockFollowUps}=await loadModule('app/stock-follow-ups-data.ts');
 const {supplementalPracticeQuestions,additionalPracticeQuestions}=await loadModule('app/supplemental-practice-data.ts');
 const supplementalSlugs=new Set([...supplementalPracticeQuestions,...additionalPracticeQuestions].map(q=>q.slug));
+const stackSlugs=new Set(['validate-stack-sequences','remove-k-digits','exclusive-time-of-functions']);
 const {studyQuestions,neetcodeQuestions,dashboardQuestions,neetcodeTopics,allowedQuestionSlugs,eligibleQuestions}=await loadModule('app/study-catalog.ts');
 const {questions:originalQuestions}=await loadModule('app/questions.ts');
 const {retiredPracticeSlugs}=await loadModule('app/practice-exclusions.ts');
@@ -22,16 +23,18 @@ const historySource=JSON.parse(await readFile('app/history-practice-source.json'
 assert.deepEqual(stockFollowUps.map(q=>[q.id,q.difficulty]),[[122,'Medium'],[309,'Medium'],[714,'Medium'],[123,'Hard'],[188,'Hard']]);
 assert.equal(new Set(stockFollowUps.map(q=>q.slug)).size,5);
 assert.equal(neetcodeQuestions.length,150);
-assert.equal(dashboardQuestions.length,157);
+assert.equal(dashboardQuestions.length,160);
 assert.equal(googleTop50Questions.length,50);
 assert.equal(googleLastMonthQuestions.length,97);
 
 // Reconstruct the pre-follow-up catalog to ensure this addition cannot move,
 // replace, or relabel an existing question or its canonical progress key.
-const mainSlugs=new Set(dashboardQuestions.map(q=>q.slug));
+const historicalDashboard=dashboardQuestions.filter(q=>!stackSlugs.has(q.slug));
+assert.equal(historicalDashboard.length,157);
+const mainSlugs=new Set(historicalDashboard.map(q=>q.slug));
 const existing=[
-  ...dashboardQuestions.map(q=>retiredPracticeSlugs.has(q.slug)?{...q,bucket:neetcodeTopics.length}:q),
-  ...originalQuestions.filter(q=>!mainSlugs.has(q.slug)).map((q,index)=>({...q,bucket:neetcodeTopics.length,order:dashboardQuestions.length+index+1})),
+  ...historicalDashboard.map(q=>retiredPracticeSlugs.has(q.slug)?{...q,bucket:neetcodeTopics.length}:q),
+  ...originalQuestions.filter(q=>!mainSlugs.has(q.slug)).map((q,index)=>({...q,bucket:neetcodeTopics.length,order:historicalDashboard.length+index+1})),
 ];
 const existingSlugs=new Set(existing.map(q=>q.slug));
 const googleSlugs=new Set(googleTop50Snapshot.questions.map(q=>q.slug));
@@ -53,7 +56,7 @@ for(const expected of before)assert.deepEqual(lookup.get(expected.slug),expected
 const beforeSlugs=new Set(before.map(q=>q.slug));
 const additions=stockFollowUps.filter(q=>!beforeSlugs.has(q.slug));
 assert.equal(additions.length,4);
-assert.equal(all.filter(q=>!q.commonPractice&&!supplementalSlugs.has(q.slug)).length,before.length+additions.length);
+assert.equal(all.filter(q=>!q.commonPractice&&!supplementalSlugs.has(q.slug)&&!stackSlugs.has(q.slug)).length,before.length+additions.length);
 for(const [index,entry] of additions.entries()){
   const q=lookup.get(entry.slug);
   assert.equal(q.order,before.length+index+1,entry.slug);
