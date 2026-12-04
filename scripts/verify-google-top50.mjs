@@ -9,7 +9,7 @@ async function loadModule(entry){
 const {googleTop50Snapshot:snapshot,googleTop50Questions}=await loadModule('app/google-top50.ts');
 const {dashboardQuestions,neetcodeQuestions,neetcodeTopics,studyQuestions,allowedQuestionSlugs,eligibleQuestions}=await loadModule('app/study-catalog.ts');
 const {questions:originalQuestions}=await loadModule('app/questions.ts');
-const {retiredPracticeSlugs}=await loadModule('app/practice-exclusions.ts');
+const {retiredPracticeSlugs,hiddenPracticeSlugs}=await loadModule('app/practice-exclusions.ts');
 const {blankProgress,isCompleted}=await loadModule('app/progress-state.ts');
 
 assert.equal(snapshot.company,'Google');
@@ -71,7 +71,8 @@ for(const entry of snapshot.questions.filter(q=>!priorAll.some(prior=>prior.slug
 }
 
 const eligible=eligibleQuestions('all',null);
-assert(snapshot.questions.every(q=>eligible.some(candidate=>candidate.slug===q.slug)));
+assert(snapshot.questions.filter(q=>!hiddenPracticeSlugs.has(q.slug)).every(q=>eligible.some(candidate=>candidate.slug===q.slug)));
+assert([...hiddenPracticeSlugs].every(slug=>!eligible.some(question=>question.slug===slug)));
 const saved={...blankProgress,notes:'Existing shared notes',completions:2,tries:3,repeat:true,submitted:true,retained:true};
 const progress={'two-sum':saved},before=structuredClone(progress);
 const repeated=eligibleQuestions('all',progress).filter(q=>isCompleted(progress[q.slug]??blankProgress)&&(progress[q.slug]??blankProgress).repeat);

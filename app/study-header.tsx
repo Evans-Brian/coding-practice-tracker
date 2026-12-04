@@ -1,5 +1,5 @@
 type Counts={neetcode:number;repeat:number;done:number};
-export default function StudyHeader({active,counts}:{active?:'neetcode'|'google'|'google-month'|'common'|'email'|'common-repeat'|'repeat'|'done'|'not-prioritized'|'points';counts:Counts|null}) {
+export default function StudyHeader({active,counts}:{active?:'neetcode'|'google'|'google-month'|'common'|'common-repeat'|'repeat'|'done'|'not-prioritized'|'points';counts:Counts|null}) {
   return <header className="study-topbar">
     <a className="brand" href="/"><span className="logo">C</span><span>Coding practice</span></a>
     <nav className="pages" aria-label="Study pages">
@@ -7,7 +7,6 @@ export default function StudyHeader({active,counts}:{active?:'neetcode'|'google'
       <a href="/repeat" aria-current={active==='repeat'?'page':undefined}>Repeat{counts&&<span>{counts.repeat}</span>}</a>
       <a href="/google-last-month" aria-current={active==='google-month'?'page':undefined}>Google 30 Days</a>
       <a href="/common-50" aria-current={active==='common'?'page':undefined}>Common 50</a>
-      <a href="/email-50" aria-current={active==='email'?'page':undefined}>Email 50</a>
       <a href="/common-50/repeat" aria-current={active==='common-repeat'?'page':undefined}>Common Repeat</a>
       <a href="/done" aria-current={active==='done'?'page':undefined}>Done{counts&&<span>{counts.done}</span>}</a>
       <a href="/not-prioritized" aria-current={active==='not-prioritized'?'page':undefined}>Not Prioritized</a>

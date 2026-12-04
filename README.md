@@ -13,11 +13,10 @@ and a daily points dashboard.
   leave the unfinished queue; repeat-marked members appear in Common Repeat and
   the main Repeat list. Cards show difficulty without generated strategy hints.
   Membership and ordering live only in private D1; the fixed set does not refill.
+  Removed questions are hidden from practice and counts without changing stored
+  membership, notes, completions, or historical points.
   The public candidate catalog comes from NeetCode's pinned practice metadata,
   rather than a measured company or global interview-frequency ranking.
-- Email 50 is an additional view of the emailed Common 50 set, with completed
-  questions hidden. It shares private membership, notes, tries, repeat choices,
-  completions, and points with the existing Common 50 pages.
 - Google 30 Days shows 92 non-SQL questions from Google's 97-question 30-day filter,
   captured November 18, 2026, with source frequency percentages and difficulty,
   without topic or strategy hints. Frequency is LeetCode's relative score, not a

@@ -9,6 +9,7 @@ function loadModule(entry) {
 const catalog = await loadModule('app/study-catalog.ts');
 const {questions: originalQuestions, isCurrentQuestion} = await loadModule('app/questions.ts');
 const {blankProgress, isCompleted} = await loadModule('app/progress-state.ts');
+const {hiddenPracticeSlugs}=await loadModule('app/practice-exclusions.ts');
 const {neetcodeQuestions, neetcodeTopics, dashboardQuestions, extraPracticeQuestions, allowedQuestionSlugs, studyQuestions, studyGroups, eligibleQuestions} = catalog;
 
 assert.equal(neetcodeQuestions.length, 150);
@@ -34,7 +35,7 @@ assert.equal(dashboardQuestions.length,150+extraPracticeQuestions.length);
 
 const saved = {...blankProgress, notes: 'Existing notes', completions: 3, tries: 2, repeat: true, submitted: true, retained: true};
 const data = {'group-anagrams': saved};
-assert.equal(eligibleQuestions('neetcode', data).length, dashboardQuestions.length);
+assert.equal(eligibleQuestions('neetcode', data).length, dashboardQuestions.filter(question=>!hiddenPracticeSlugs.has(question.slug)).length);
 assert.equal(eligibleQuestions('neetcode', data).filter(q => isCompleted(data[q.slug] ?? blankProgress)).length, 1);
 assert.equal(studyQuestions('all').filter(q => q.slug === 'group-anagrams').length, 1);
 assert(isCompleted({...blankProgress, completions: 1}));

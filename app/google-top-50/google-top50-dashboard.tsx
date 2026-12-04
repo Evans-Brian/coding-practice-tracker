@@ -8,6 +8,7 @@ import {neetcodeQuestions,studyQuestions,type StudyQuestion} from '../study-cata
 import {googleTop50Questions,googleTop50Snapshot} from '../google-top50';
 import {sqlQuestionSlugs} from '../points-model';
 import StockFollowUps from '../stock-follow-ups';
+import {hiddenPracticeSlugs} from '../practice-exclusions';
 
 const allQuestions=studyQuestions('all');
 const frequencyLabel=(frequency:number)=>frequency.toFixed(1)+'%';
@@ -37,7 +38,7 @@ export default function GoogleTop50Dashboard({
 }:GooglePracticeProps={}){
   const [data,setData]=useState<Record<string,Progress>|null>(null);
   const [error,setError]=useState(false),[notice,setNotice]=useState('');
-  const visibleQuestions=questions.filter(question=>!sqlQuestionSlugs.has(question.slug));
+  const visibleQuestions=questions.filter(question=>!sqlQuestionSlugs.has(question.slug)&&!hiddenPracticeSlugs.has(question.slug));
   const sourceBySlug=new Map(snapshot.questions.map(entry=>[entry.slug,entry]));
   const checkedOn=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})
     .format(new Date(snapshot.retrievedOn+'T12:00:00Z'));
@@ -60,9 +61,9 @@ export default function GoogleTop50Dashboard({
     const question=allQuestions.find(question=>question.slug===slug);
     setNotice((question?.name??'Question')+' submitted to '+(progress.repeat?'Repeat':'Done')+'. You are still on this page.');
   }
-  const completed=allQuestions.filter(question=>isCompleted(data?.[question.slug]??blankProgress));
+  const completed=allQuestions.filter(question=>!hiddenPracticeSlugs.has(question.slug)&&isCompleted(data?.[question.slug]??blankProgress));
   const counts=data?{
-    neetcode:neetcodeQuestions.filter(question=>isCompleted(data[question.slug]??blankProgress)).length,
+    neetcode:neetcodeQuestions.filter(question=>!hiddenPracticeSlugs.has(question.slug)&&isCompleted(data[question.slug]??blankProgress)).length,
     repeat:completed.filter(question=>data[question.slug].repeat).length,
     done:completed.filter(question=>!data[question.slug].repeat).length,
   }:null;

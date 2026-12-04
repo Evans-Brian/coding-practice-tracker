@@ -8,7 +8,7 @@ import {commonPracticeCandidates} from './common-practice-candidates';
 import {stackPracticeDefinitions,stackPracticeSlugs} from './stack-practice-data';
 import {questions, isCurrentQuestion} from './questions';
 import {type Progress} from './progress-state';
-import {retiredPracticeSlugs} from './practice-exclusions';
+import {retiredPracticeSlugs,hiddenPracticeSlugs} from './practice-exclusions';
 
 export type StudyCatalog = 'neetcode' | 'all';
 export type StudyQuestion = typeof questions[number] & {neetcode150?: boolean;dashboardExtra?: boolean;googleTop50?: boolean;googleLastMonth?: boolean;stockFollowUp?: boolean;commonPractice?:boolean};
@@ -174,6 +174,6 @@ export function studyGroups(catalog: StudyCatalog) {
 }
 
 export function eligibleQuestions(catalog: StudyCatalog, data: Record<string, Progress> | null) {
-  return studyQuestions(catalog).filter(q => q.neetcode150 || q.dashboardExtra || q.googleTop50 || q.googleLastMonth || q.stockFollowUp || isCurrentQuestion(q.slug)
-    || data?.[q.slug]?.retained || data?.[q.slug]?.submitted || (data?.[q.slug]?.completions ?? 0) > 0);
+  return studyQuestions(catalog).filter(q => !hiddenPracticeSlugs.has(q.slug)&&(q.neetcode150 || q.dashboardExtra || q.googleTop50 || q.googleLastMonth || q.stockFollowUp || isCurrentQuestion(q.slug)
+    || data?.[q.slug]?.retained || data?.[q.slug]?.submitted || (data?.[q.slug]?.completions ?? 0) > 0));
 }

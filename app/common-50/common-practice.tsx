@@ -6,18 +6,17 @@ import Question,{QuestionProgressProvider} from '../question-card';
 import {blankProgress,isCompleted,type Progress} from '../progress-state';
 import {neetcodeQuestions,studyQuestions,type StudyQuestion} from '../study-catalog';
 import {commonProgressAfterSave,commonQuestionVisible,type CommonPracticeView} from './common-practice-state';
+import {hiddenPracticeSlugs} from '../practice-exclusions';
 
 type CommonSelection={questionIds:string[];solvedSlugs:string[];createdAt:string|null};
 type CommonState={selection:CommonSelection;progress:Record<string,Progress>};
 const catalog=studyQuestions('all');
 const bySlug=new Map(catalog.map(question=>[question.slug,question]));
 
-export default function CommonPractice({view='practice',variant='common'}:{view?:CommonPracticeView;variant?:'common'|'email'}){
+export default function CommonPractice({view='practice'}:{view?:CommonPracticeView}){
   const [state,setState]=useState<CommonState|null>(null);
   const [error,setError]=useState(false),[notice,setNotice]=useState('');
   const repeatView=view==='repeat';
-  const emailView=variant==='email';
-  const setTitle=emailView?'Email 50':'Common 50';
 
   async function load(){
     setError(false);
@@ -43,7 +42,9 @@ export default function CommonPractice({view='practice',variant='common'}:{view?
   function saveProgress(slug:string,value:Progress){
     setState(previous=>previous?{...previous,progress:commonProgressAfterSave(previous.progress,view,slug,value)}:previous);
   }
-  const members:StudyQuestion[]=(state?.selection.questionIds??[]).map((slug,index)=>({...bySlug.get(slug)!,order:index+1}));
+  const members:StudyQuestion[]=(state?.selection.questionIds??[])
+    .map((slug,index)=>({...bySlug.get(slug)!,order:index+1}))
+    .filter(question=>!hiddenPracticeSlugs.has(question.slug));
   const solved=new Set(state?.selection.solvedSlugs??[]);
   const progress=state?.progress;
   const completed=(question:StudyQuestion)=>isCompleted(progress?.[question.slug]??blankProgress);
@@ -51,15 +52,15 @@ export default function CommonPractice({view='practice',variant='common'}:{view?
   const repeats=members.filter(question=>commonQuestionVisible(question.slug,progress,solved,'repeat'));
   const unfinished=members.filter(question=>commonQuestionVisible(question.slug,progress,solved,'practice'));
   const visible=repeatView?repeats:unfinished;
-  const allCompleted=catalog.filter(completed);
+  const allCompleted=catalog.filter(question=>!hiddenPracticeSlugs.has(question.slug)&&completed(question));
   const counts=state?{
-    neetcode:neetcodeQuestions.filter(completed).length,
+    neetcode:neetcodeQuestions.filter(question=>!hiddenPracticeSlugs.has(question.slug)&&completed(question)).length,
     repeat:allCompleted.filter(question=>progress?.[question.slug].repeat).length,
     done:allCompleted.filter(question=>!progress?.[question.slug].repeat).length,
   }:null;
 
-  return <QuestionProgressProvider><div className="study-app common-practice-page" data-common-practice-view={view} data-common-practice-variant={variant}>
-    <StudyHeader active={emailView?'email':repeatView?'common-repeat':'common'} counts={counts}/>
+  return <QuestionProgressProvider><div className="study-app common-practice-page" data-common-practice-view={view}>
+    <StudyHeader active={repeatView?'common-repeat':'common'} counts={counts}/>
     <main className="common-practice-main">
       <aside className="edge-case-reminder" aria-label="Practice reminder">
         <strong>Always think about edge cases.</strong>
@@ -67,24 +68,23 @@ export default function CommonPractice({view='practice',variant='common'}:{view?
       </aside>
       <header className="page-header common-practice-heading">
         <div className="page-heading">
-          <h1>{repeatView?setTitle+' · Repeat':setTitle}</h1>
-          <p className="intro">{repeatView?'Revisit completed questions from this set that you’ve marked Should repeat.':emailView?'Your emailed set of 50 practice questions. Completed questions leave this queue.':'Work through your fixed set of 50 common coding-interview questions. Completed questions leave this queue.'}</p>
+          <h1>{repeatView?'Common 50 · Repeat':'Common 50'}</h1>
+          <p className="intro">{repeatView?'Revisit completed questions from this set that you’ve marked Should repeat.':'Work through your common coding-interview practice set. Completed questions leave this queue.'}</p>
           <p className="context">All difficulties, with the same notes, completions, tries, and repeat settings as the rest of your notebook.</p>
         </div>
-        <div className="catalog-summary" aria-label={setTitle+' progress'}>
-          <span className="summary-label">{setTitle} progress</span>
-          <strong>{state&&members.length?finished.length+' / '+members.length:'50'}</strong>
+        <div className="catalog-summary" aria-label="Common 50 progress">
+          <span className="summary-label">Common 50 progress</span>
+          <strong>{state&&members.length?finished.length+' / '+members.length:'—'}</strong>
           <span className="summary-caption">{state&&members.length?'Completed':'Questions'}</span>
           <div className="summary-difficulties">{members.length>0&&(['Easy','Medium','Hard'] as const).map(difficulty=><span key={difficulty} className={difficulty.toLowerCase()}>{members.filter(question=>question.difficulty===difficulty).length} {difficulty}</span>)}</div>
         </div>
       </header>
 
-      <p className="common-practice-instructions">{emailView?<>These are the same questions as your existing <a href="/common-50">Common 50 set</a>. Notes, completions, repeat choices, and points are shared across both pages.</>:<>Selected from an established <a href="https://github.com/neetcode-gh/leetcode/blob/2736633bf3d8a81115b10f299306be91cf822f39/.problemSiteData.json" target="_blank" rel="noopener noreferrer">interview-practice catalog</a>. Your starting set excludes questions you had already completed.</>}</p>
+      <p className="common-practice-instructions">Selected from an established <a href="https://github.com/neetcode-gh/leetcode/blob/2736633bf3d8a81115b10f299306be91cf822f39/.problemSiteData.json" target="_blank" rel="noopener noreferrer">interview-practice catalog</a>. Your starting set excludes questions you had already completed.</p>
 
       <nav className="common-practice-nav" aria-label="Common practice pages">
-        {emailView&&<a href="/email-50" aria-current="page">Email 50{state&&<span>{unfinished.length} to do</span>}</a>}
-        <a href="/common-50" aria-current={!emailView&&!repeatView?'page':undefined}>Common 50{state&&<span>{unfinished.length} to do</span>}</a>
-        <a href="/common-50/repeat" aria-current={!emailView&&repeatView?'page':undefined}>Repeat this set{state&&<span>{repeats.length} to repeat</span>}</a>
+        <a href="/common-50" aria-current={!repeatView?'page':undefined}>Common 50{state&&<span>{unfinished.length} to do</span>}</a>
+        <a href="/common-50/repeat" aria-current={repeatView?'page':undefined}>Repeat this set{state&&<span>{repeats.length} to repeat</span>}</a>
       </nav>
       <p className="common-practice-instructions">{repeatView?'Submitting another attempt keeps the question here while Should repeat is checked. Uncheck it, then submit a completed attempt to move it to Done.':'Check Should repeat before submitting to add the question to this set’s Repeat page and your main Repeat list. Otherwise it goes to Done.'} Notes and tries save when you leave the field. Submitting keeps you on this page.</p>
       {notice&&<p className="common-practice-notice" role="status">{notice}</p>}

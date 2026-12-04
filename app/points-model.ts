@@ -1,3 +1,5 @@
+import {hiddenPracticeSlugs} from './hidden-practice.mjs';
+
 export const pointsTimeZone='America/New_York';
 export const difficultyPointUnits:Record<string,number>={Easy:1,Medium:2,Hard:4};
 // SQL classification verified from the official question descriptions (SQL Schema),
@@ -120,7 +122,7 @@ export function buildPointsDashboard(events:CompletionEvent[],progress:PointProg
   if(firstDay){const start=firstDay>shiftDay(today,-13)?firstDay:shiftDay(today,-13);for(let day=start;day<=today;day=shiftDay(day,1)){chart.push({day,points:byDay.get(day)?.points??0,questions:byDay.get(day)?.questions??0});}}
   let undatedAttempts=0,undatedQuestions=0;
   for(const row of progress){const undated=Math.max(0,Math.max(row.completions,row.submitted?1:0)-(datedAttempts.get(row.id)??0));undatedAttempts+=undated;if(undated)undatedQuestions++;}
-  const completed=progress.filter(p=>p.submitted||p.completions>0);
+  const completed=progress.filter(p=>!hiddenPracticeSlugs.has(p.id)&&(p.submitted||p.completions>0));
   return {today,timeZone:pointsTimeZone,days,chart,
     todayPoints:byDay.get(today)?.points??0,todayQuestions:byDay.get(today)?.questions??0,
     weekPoints:days.filter(day=>day.day>=shiftDay(today,-6)&&day.day<=today).reduce((sum,day)=>sum+day.points,0),

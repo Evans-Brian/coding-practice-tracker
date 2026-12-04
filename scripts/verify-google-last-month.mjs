@@ -11,7 +11,7 @@ const {googleLastMonthSnapshot:snapshot,googleLastMonthQuestions}=await loadModu
 const {googleTop50Snapshot,googleTop50Questions}=await loadModule('app/google-top50.ts');
 const {dashboardQuestions,neetcodeQuestions,neetcodeTopics,studyQuestions,allowedQuestionSlugs,eligibleQuestions}=await loadModule('app/study-catalog.ts');
 const {questions:originalQuestions}=await loadModule('app/questions.ts');
-const {retiredPracticeSlugs}=await loadModule('app/practice-exclusions.ts');
+const {retiredPracticeSlugs,hiddenPracticeSlugs}=await loadModule('app/practice-exclusions.ts');
 const {blankProgress,isCompleted}=await loadModule('app/progress-state.ts');
 const {supplementalPracticeQuestions,additionalPracticeQuestions}=await loadModule('app/supplemental-practice-data.ts');
 const supplementalSlugs=new Set([...supplementalPracticeQuestions,...additionalPracticeQuestions].map(q=>q.slug));
@@ -85,7 +85,7 @@ for(const [index,entry] of additions.entries()){
 
 const eligible=eligibleQuestions('all',null);
 assert(snapshot.questions.every(q=>eligible.some(candidate=>candidate.slug===q.slug)));
-assert.equal(eligibleQuestions('neetcode',null).length,160);
+assert.equal(eligibleQuestions('neetcode',null).length,dashboardQuestions.filter(question=>!hiddenPracticeSlugs.has(question.slug)).length);
 const target=googleLastMonthQuestions.at(-1);
 const saved={...blankProgress,notes:'My shared notes',completions:2,tries:3,repeat:true,submitted:true,retained:true};
 const progress={[target.slug]:saved},before=structuredClone(progress);

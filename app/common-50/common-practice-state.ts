@@ -1,8 +1,10 @@
 import type {Progress} from '../progress-state';
+import {hiddenPracticeSlugs} from '../hidden-practice.mjs';
 
 export type CommonPracticeView='practice'|'repeat';
 
 export function commonQuestionVisible(slug:string,progress:Record<string,Progress>|undefined,solved:ReadonlySet<string>,view:CommonPracticeView){
+  if(hiddenPracticeSlugs.has(slug))return false;
   const value=progress?.[slug],completed=!!value&&(value.submitted||value.completions>0);
   return view==='repeat'?completed&&!!value?.repeat:!completed&&!solved.has(slug);
 }
