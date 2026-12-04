@@ -15,17 +15,16 @@ and a daily points dashboard.
   Membership and ordering live only in private D1; the fixed set does not refill.
   The public candidate catalog comes from NeetCode's pinned practice metadata,
   rather than a measured company or global interview-frequency ranking.
-- Google Top 50 is a separate page ranked by Google's three-month LeetCode list,
-  captured November 18, 2026. It shows source frequency percentages and difficulty,
-  without topic or strategy hints. Frequency is LeetCode's relative score, not a
-  count of interview reports or an interview probability. SQL is excluded from
-  the page, leaving 48 problems with their original source ranks and scores.
+- Email 50 is an additional view of the emailed Common 50 set, with completed
+  questions hidden. It shares private membership, notes, tries, repeat choices,
+  completions, and points with the existing Common 50 pages.
 - Google 30 Days shows 92 non-SQL questions from Google's 97-question 30-day filter,
-  captured November 18, 2026, with its own frequency percentages. It shares the
-  same progress and hint-free format while preserving the three-month Top 50.
-  SQL questions remain in the shared catalog, completion history, and points;
-  only their visibility and aggregate counts on these two pages change.
-- Both Google pages include nested, trackable follow-ups beneath Best Time to Buy
+  captured November 18, 2026, with source frequency percentages and difficulty,
+  without topic or strategy hints. Frequency is LeetCode's relative score, not a
+  count of interview reports or an interview probability. The former Google Top 50
+  page is removed; its catalog metadata and existing progress remain available.
+  SQL questions remain in the shared catalog, completion history, and points.
+- Google 30 Days includes nested, trackable follow-ups beneath Best Time to Buy
   and Sell Stock: Stock II, Cooldown, Transaction Fee, Stock III, and Stock IV,
   with difficulty labels and requirement variations, without strategy hints.
   Each uses the standard notes, tries, repeat, and completion controls, sharing
