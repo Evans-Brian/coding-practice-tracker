@@ -3,4 +3,5 @@
 export const hiddenPracticeSlugs=new Set([
   'remove-duplicates-from-sorted-array-ii',
   'multiply-strings',
+  'lfu-cache',
 ]);
