@@ -17,7 +17,7 @@ export function QuestionProgressProvider({children}:{children:ReactNode}) {
   return <ProgressRegistry.Provider value={registry.current}>{children}</ProgressRegistry.Provider>;
 }
 
-export default function Question({q,initial,onSubmitted,onSaved,variationHref,description,idPrefix='',showTopic=true,showBinarySearchTips=false,showRelevance=true,presentation='standard'}:{
+export default function Question({q,initial,onSubmitted,onSaved,variationHref,description,idPrefix='',showTopic=true,topicLabel=q.theme,showBinarySearchTips=false,showRelevance=true,presentation='standard'}:{
   q:StudyQuestion;
   initial:Progress;
   onSubmitted:(progress:Progress)=>void;
@@ -26,6 +26,7 @@ export default function Question({q,initial,onSubmitted,onSaved,variationHref,de
   description?:string;
   idPrefix?:string;
   showTopic?:boolean;
+  topicLabel?:string;
   showBinarySearchTips?:boolean;
   showRelevance?:boolean;
   presentation?:'standard'|'common';
@@ -44,7 +45,7 @@ export default function Question({q,initial,onSubmitted,onSaved,variationHref,de
   return <article id={idPrefix+'question-'+q.slug} data-question-slug={q.slug} className={isCompleted(value)?'question completed':'question'}>
     <div className="question-title"><span className="question-id">{String(q.order).padStart(2,'0')}</span><div>
       {q.kind==='custom'?<span className="custom-title">{q.name}</span>:<a href={'https://leetcode.com/problems/'+q.slug+'/'} target="_blank" rel="noopener noreferrer">{q.name}</a>}
-      <p><DifficultyLabel difficulty={q.difficulty} estimated={q.kind==='custom'}/>{showTopic&&!commonMode&&<> {q.theme}</>}</p>
+      <p><DifficultyLabel difficulty={q.difficulty} estimated={q.kind==='custom'}/>{showTopic&&!commonMode&&<> {topicLabel}</>}</p>
       {!commonMode&&description&&<p className="question-description">{description}</p>}
       {!commonMode&&showRelevance&&<QuestionRelevanceLabel question={q}/>}
       {!commonMode&&showTopic&&showBinarySearchTips&&<p className="evidence"><BinarySearchTips/></p>}

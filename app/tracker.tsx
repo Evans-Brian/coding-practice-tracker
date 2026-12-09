@@ -7,10 +7,9 @@ import RandomQuestion from './random-question';
 import BinarySearchGuide from './binary-search-guide';
 import StrategyGuide from './strategy-guide';
 import StudyHeader from './study-header';
-import {classifyQuestionTier,sectionsForPracticePage,studyTiers,type StudyTier,type PracticePage} from './study-priorities';
+import {classifyQuestionTier,sectionsForPracticePage,sectionsForAllTopics,studyTiers,prefixPracticeSlugs,prefixPracticeTitle,type DisplaySection,type PracticePage} from './study-priorities';
 import {RelevanceGuide} from './question-relevance-label';
 import {hiddenPracticeSlugs} from './practice-exclusions';
-type DisplaySection={id:string;title:string;theme:string;tier:StudyTier;relevance?:number;description?:string;matches:(question:StudyQuestion)=>boolean};
 const prioritizedQuestions=dashboardQuestions.filter(q=>!hiddenPracticeSlugs.has(q.slug)&&classifyQuestionTier(q)==='prioritized');
 const notPrioritizedQuestions=dashboardQuestions.filter(q=>!hiddenPracticeSlugs.has(q.slug)&&classifyQuestionTier(q)==='not-prioritized');
 export default function Tracker({view='practice',catalog=view==='practice'?'neetcode':'all',practicePage='main'}:{view?:'practice'|'repeat'|'done';catalog?:StudyCatalog;practicePage?:PracticePage}){
@@ -20,7 +19,7 @@ export default function Tracker({view='practice',catalog=view==='practice'?'neet
  const isNeetcode=catalog==='neetcode';
  const isNotPrioritizedPage=isNeetcode&&practicePage==='not-prioritized';
  const groups=studyGroups(catalog),eligible=eligibleQuestions(catalog,data);
- const sections:readonly DisplaySection[]=isNeetcode?sectionsForPracticePage(practicePage):groups.map((group,i)=>({id:'bucket-'+i,title:group.title,theme:group.title,tier:'prioritized',description:group.description,matches:(q:StudyQuestion)=>q.bucket===i}));
+ const sections:readonly DisplaySection[]=isNeetcode?sectionsForPracticePage(practicePage):sectionsForAllTopics(groups);
  const allEligible=eligibleQuestions('all',data);
  const visible=eligible.filter(q=>!isNeetcode||sections.some(section=>section.matches(q))).filter(q=>{const p=data?.[q.slug]??blank;return view==='practice'?!isCompleted(p):isCompleted(p)&&p.repeat===(view==='repeat');});
  const count=(v:'repeat'|'done')=>allEligible.filter(q=>{const p=data?.[q.slug]??blank;return isCompleted(p)&&p.repeat===(v==='repeat');}).length;
@@ -31,7 +30,7 @@ export default function Tracker({view='practice',catalog=view==='practice'?'neet
  const summaryLabel=isNotPrioritizedPage?'Not Prioritized progress':'Prioritized progress';
  const questionHref=(slug:string)=>{const p=data?.[slug]??blank;if(isCompleted(p))return (p.repeat?'/repeat':'/done')+'#question-'+slug;const question=allEligible.find(q=>q.slug===slug);return question?.exercisePath??(slug==='upstart-anagram-sentence'?'/practice/anagram-sentence':(question&&classifyQuestionTier(question)==='not-prioritized'?'/not-prioritized':'/')+'#question-'+slug);};
  const setProgress=(slug:string,progress:Progress)=>setData(previous=>({...previous,[slug]:progress}));
- const renderQuestion=(q:StudyQuestion,options:{idPrefix?:string;showTopic?:boolean}={})=><Question key={q.slug} q={q} initial={data?.[q.slug]??blank} {...options} showBinarySearchTips={q.theme==='Binary Search'&&groups[q.bucket]?.title!=='Binary Search'} variationHref={q.reportedVariationSlug?questionHref(q.reportedVariationSlug):undefined}
+ const renderQuestion=(q:StudyQuestion,options:{idPrefix?:string;showTopic?:boolean}={})=><Question key={q.slug} q={q} initial={data?.[q.slug]??blank} {...options} topicLabel={prefixPracticeSlugs.has(q.slug)?prefixPracticeTitle:undefined} showBinarySearchTips={q.theme==='Binary Search'&&groups[q.bucket]?.title!=='Binary Search'} variationHref={q.reportedVariationSlug?questionHref(q.reportedVariationSlug):undefined}
    onSaved={progress=>{if(view==='practice')setProgress(q.slug,progress);}}
    onSubmitted={progress=>{setProgress(q.slug,progress);setNotice(q.name+' submitted to '+(progress.repeat?'Repeat':'Done')+'. You are still on this page.');}}/>;
  const shownSections=sections.filter(section=>!data||visible.some(section.matches));

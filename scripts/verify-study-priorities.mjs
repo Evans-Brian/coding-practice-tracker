@@ -6,14 +6,14 @@ function loadModule(entry) {
   return import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 }
 
-const {dashboardQuestions, neetcodeTopics, studyQuestions, eligibleQuestions} = await loadModule('app/study-catalog.ts');
+const {dashboardQuestions, neetcodeTopics, studyQuestions, studyGroups, eligibleQuestions} = await loadModule('app/study-catalog.ts');
 const {retiredPracticeSlugs} = await loadModule('app/practice-exclusions.ts');
-const {studyTiers, neetcodeSections, sectionForQuestion, classifyQuestionTier} = await loadModule('app/study-priorities.ts');
+const {studyTiers, neetcodeSections, sectionForQuestion, classifyQuestionTier, sectionsForAllTopics, prefixPracticeTitle} = await loadModule('app/study-priorities.ts');
 
 assert.equal(dashboardQuestions.length, 160);
 assert.equal(new Set(dashboardQuestions.map(question => question.slug)).size, 160);
 assert.deepEqual(studyTiers.map(tier => tier.id), ['prioritized', 'medium', 'not-prioritized']);
-assert.equal(neetcodeSections.length, 22);
+assert.equal(neetcodeSections.length, 23);
 assert.equal(new Set(neetcodeSections.map(section => section.id)).size, neetcodeSections.length);
 assert(neetcodeSections.every(section => /^[a-z0-9-]+$/.test(section.id)));
 assert(neetcodeSections.every(section => Number.isInteger(section.relevance) && section.relevance >= 0 && section.relevance <= 100));
@@ -50,7 +50,7 @@ for (const tier of studyTiers) {
 }
 
 assert.deepEqual(neetcodeSections.filter(section => section.tier === 'prioritized').map(section => section.title), [
-  'Arrays & Hashing', 'Two Pointers', 'Sliding Window', 'Stack', 'Binary Search',
+  'Arrays & Hashing', prefixPracticeTitle, 'Two Pointers', 'Sliding Window', 'Stack', 'Binary Search',
   'Trees', 'Graphs', 'Advanced Graphs', 'Heap / Priority Queue', 'Intervals', '1-D Dynamic Programming', '2-D Dynamic Programming',
   'Greedy', 'Linked List', 'Backtracking',
 ]);
@@ -60,8 +60,22 @@ assert.deepEqual(neetcodeSections.filter(section => section.tier === 'medium').m
 assert.deepEqual(neetcodeSections.filter(section => section.tier === 'not-prioritized').map(section => section.title), [
   'Math & Geometry', 'Tries', 'Bit Manipulation', 'Linked List · Hard',
 ]);
-assert.deepEqual(neetcodeSections.slice(0, 5).map(section => section.id), ['bucket-0', 'bucket-1', 'bucket-2', 'bucket-3', 'bucket-4']);
+assert.deepEqual(neetcodeSections.slice(0, 6).map(section => section.id), ['bucket-0', 'prefix-techniques', 'bucket-1', 'bucket-2', 'bucket-3', 'bucket-4']);
 assert.deepEqual(neetcodeSections.map(section => section.tier), studyTiers.flatMap(tier => neetcodeSections.filter(section => section.tier === tier.id).map(section => section.tier)));
+
+const prefixSlugs=['product-of-array-except-self','maximum-subarray','meeting-rooms-ii'];
+const allTopicSections=sectionsForAllTopics(studyGroups('all'));
+assert.deepEqual(allTopicSections.slice(0,3).map(section=>section.id),['bucket-0','prefix-techniques','bucket-1']);
+for(const sections of [neetcodeSections,allTopicSections]){
+  const prefixSection=sections.find(section=>section.id==='prefix-techniques');
+  assert.equal(prefixSection.title,prefixPracticeTitle);
+  assert.deepEqual(dashboardQuestions.filter(prefixSection.matches).map(question=>question.slug).sort(),[...prefixSlugs].sort());
+}
+for(const question of studyQuestions('all')){
+  const matches=allTopicSections.filter(section=>section.matches(question));
+  assert.equal(matches.length,1,question.slug);
+  if(prefixSlugs.includes(question.slug))assert.equal(matches[0].id,'prefix-techniques',question.slug);
+}
 
 const lru = dashboardQuestions.find(question => question.slug === 'lru-cache');
 assert(lru);

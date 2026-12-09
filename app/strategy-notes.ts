@@ -33,6 +33,17 @@ export const strategyNotes:Record<string,StrategyNotes>={
     distinguish:'Sorting can expose order and reduce extra storage, but may change the input or lose original positions. Hashing usually trades extra space for fast lookups. A fixed-size counting array can replace a map for a small, known alphabet.',
     pitfalls:['Anagram keys must include frequencies, not just the distinct characters. Use an immutable key such as a sorted string or a tuple of counts.','Check duplicates, empty input, and whether you need values, indices, or every occurrence. Prefix-sum ranges need consistent inclusive/exclusive boundaries.'],
   },
+  'Prefix Sums & Prefix Techniques':{
+    recognize:'Look for repeated range totals, a target subarray sum, or information you can reuse from everything before or after a position.',
+    clues:[
+      {signal:'Many sums over contiguous ranges',why:'Subtract two prefix sums instead of rescanning each range.'},
+      {signal:'A subarray must sum to a target',why:'A map of earlier prefix sums can find or count matching starting boundaries, including when values are negative.'},
+      {signal:'Combine information on the left and right',why:'Prefix and suffix summaries may store products or maximums rather than sums.'},
+    ],
+    start:'Define prefix[0] = 0 and prefix[i + 1] = prefix[i] + nums[i]. The sum of nums[left:right] is prefix[right] - prefix[left]. For target-sum counting, look up prefix - target before recording the current prefix.',
+    distinguish:'These three exercises use related ideas: Product of Array Except Self uses prefix/suffix products; Maximum Subarray can track the smallest earlier prefix sum or use Kadane’s algorithm; Meeting Rooms II can accumulate start/end changes or use a heap.',
+    pitfalls:['Keep inclusive and exclusive boundaries consistent, and include the initial empty prefix.','Repeated prefix sums may need frequencies, not just membership. Prefix products need special care around zero; they do not support ordinary prefix-sum subtraction.'],
+  },
   'Two Pointers':{
     recognize:'Look for two positions that can move without reconsidering the values they discard.',
     clues:[

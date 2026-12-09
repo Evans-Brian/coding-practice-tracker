@@ -7,6 +7,9 @@ and a daily points dashboard.
 ## Features
 
 - Problems grouped by topic and difficulty, with links to LeetCode.
+- Prefix Sums & Prefix Techniques sits next to Arrays & Hashing in practice,
+  Repeat, and Done. It groups Product of Array Except Self, Maximum Subarray,
+  and Meeting Rooms II while preserving their canonical IDs and saved progress.
 - Common 50 is a separate company-neutral queue with a dedicated Common Repeat
   page. The initial 50 unanswered questions span Easy, Medium, and Hard and share
   normal notes, tries, completion, repeat, and points tracking. Completed questions
