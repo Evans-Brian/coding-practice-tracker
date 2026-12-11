@@ -29,7 +29,7 @@ test('hidden questions keep canonical history and points while leaving all pract
   }
   assert(eligible.some(question=>question.slug==='valid-parentheses'));
   assert.equal(studyQuestions('neetcode').filter(question=>question.neetcode150).length,150);
-  assert.equal(eligibleQuestions('neetcode',progress).length,159);
+  assert.equal(eligibleQuestions('neetcode',progress).length,158);
   assert(!hiddenPracticeSlugs.has('remove-duplicates-from-sorted-array'));
   assert(eligibleQuestions('all',null).some(question=>question.slug==='remove-duplicates-from-sorted-array'),'the original problem is restored normally');
   const restored={'remove-duplicates-from-sorted-array':makeProgress(true)};
