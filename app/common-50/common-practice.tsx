@@ -80,7 +80,7 @@ export default function CommonPractice({view='practice'}:{view?:CommonPracticeVi
         </div>
       </header>
 
-      <p className="common-practice-instructions">Selected from an established <a href="https://github.com/neetcode-gh/leetcode/blob/2736633bf3d8a81115b10f299306be91cf822f39/.problemSiteData.json" target="_blank" rel="noopener noreferrer">interview-practice catalog</a>. Your starting set excludes questions you had already completed.</p>
+      <p className="common-practice-instructions">Selected from an established <a href="https://github.com/neetcode-gh/leetcode/blob/2736633bf3d8a81115b10f299306be91cf822f39/.problemSiteData.json" target="_blank" rel="noopener noreferrer">interview-practice catalog</a> and individually added LeetCode exercises. Your starting set excludes questions you had already completed.</p>
 
       <nav className="common-practice-nav" aria-label="Common practice pages">
         <a href="/common-50" aria-current={!repeatView?'page':undefined}>Common 50{state&&<span>{unfinished.length} to do</span>}</a>

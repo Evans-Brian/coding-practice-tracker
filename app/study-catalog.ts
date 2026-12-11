@@ -5,6 +5,7 @@ import historySource from './history-practice-source.json' with {type:'json'};
 import {stockFollowUps} from './stock-follow-ups-data';
 import {supplementalPracticeQuestions,additionalPracticeQuestions} from './supplemental-practice-data';
 import {commonPracticeCandidates} from './common-practice-candidates';
+import {commonPracticeExtraDefinitions} from './common-practice-extra-data';
 import {stackPracticeDefinitions,stackPracticeSlugs} from './stack-practice-data';
 import {questions, isCurrentQuestion} from './questions';
 import {type Progress} from './progress-state';
@@ -143,7 +144,7 @@ const priorCatalogQuestions:StudyQuestion[]=[
 // Add only unknown public IDs at the end, then promote the requested Stack
 // practice using canonical IDs. Earlier orders and private progress stay intact.
 const priorCatalogSlugs=new Set(priorCatalogQuestions.map(question=>question.slug));
-const allQuestions:StudyQuestion[]=[
+const previousAllQuestions:StudyQuestion[]=[
   ...priorCatalogQuestions,
   ...stackPracticeDefinitions.filter(question=>!priorCatalogSlugs.has(question.slug)).map((question,index)=>({
     name:question.name,slug:question.slug,difficulty:question.difficulty,theme:'Stack',
@@ -153,6 +154,18 @@ const allQuestions:StudyQuestion[]=[
 ].map(question=>stackPracticeSlugs.has(question.slug)?{
   ...question,theme:'Stack',bucket:neetcodeTopics.indexOf('Stack'),dashboardExtra:true,
 }:question);
+
+// Append later public definitions after every existing ID and display order.
+// These appear in Common practice only when explicitly selected in private D1.
+const previousAllSlugs=new Set(previousAllQuestions.map(question=>question.slug));
+const allQuestions:StudyQuestion[]=[
+  ...previousAllQuestions,
+  ...commonPracticeExtraDefinitions.filter(question=>!previousAllSlugs.has(question.slug)).map((question,index)=>({
+    name:question.name,slug:question.slug,difficulty:question.difficulty,theme:'Other practice',
+    kind:'leetcode' as const,grind75:false,commonPractice:true,bucket:neetcodeTopics.length,
+    order:previousAllQuestions.length+index+1,
+  })),
+];
 
 export const stackPracticeQuestions:StudyQuestion[]=stackPracticeDefinitions.map(definition=>allQuestions.find(question=>question.slug===definition.slug)!);
 export const extraPracticeQuestions:StudyQuestion[]=[...baseExtraPracticeQuestions,...stackPracticeQuestions];

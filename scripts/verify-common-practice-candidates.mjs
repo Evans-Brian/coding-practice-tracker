@@ -9,6 +9,7 @@ const {blankProgress,isCompleted}=await load('app/progress-state.ts');
 const {difficultyPointUnits,questionPoints}=await load('app/points-model.ts');
 const {additionalPracticeQuestions}=await load('app/supplemental-practice-data.ts');
 const {stackPracticeDefinitions,stackPracticeSlugs}=await load('app/stack-practice-data.ts');
+const {commonPracticeExtraDefinitions}=await load('app/common-practice-extra-data.ts');
 const {hiddenPracticeSlugs}=await load('app/practice-exclusions.ts');
 const source=JSON.parse(await readFile('app/common-practice-candidates-data.json','utf8'));
 assert.equal(pool.length,450);
@@ -46,7 +47,7 @@ assert.deepEqual(additionalPracticeQuestions.map(q=>[q.leetcodeId,q.name,q.slug,
   [140,'Word Break II','word-break-ii','Hard'],
   [282,'Expression Add Operators','expression-add-operators','Hard'],
 ]);
-assert.equal(all.length,262+appended+additionalPracticeQuestions.length+1);
+assert.equal(all.length,262+appended+additionalPracticeQuestions.length+1+commonPracticeExtraDefinitions.length);
 for(const [index,entry] of additionalPracticeQuestions.entries()){
   const canonical=lookup.get(entry.slug);assert(canonical,entry.slug);
   assert(allowedQuestionSlugs.has(entry.slug),entry.slug);
@@ -80,8 +81,20 @@ for(const entry of stackPracticeDefinitions){
   assert.equal(dashboardQuestions.find(q=>q.slug===entry.slug),canonical,entry.slug);
 }
 const exclusiveTime=lookup.get('exclusive-time-of-functions');
-assert.equal(exclusiveTime.order,all.length);
-assert.equal(all.at(-1),exclusiveTime);
+assert.equal(exclusiveTime.order,all.length-commonPracticeExtraDefinitions.length);
+assert.equal(all.at(-1-commonPracticeExtraDefinitions.length),exclusiveTime);
+for(const [index,entry] of commonPracticeExtraDefinitions.entries()){
+  const canonical=lookup.get(entry.slug);assert(canonical,entry.slug);
+  assert(allowedQuestionSlugs.has(entry.slug),entry.slug);
+  assert.equal(canonical.difficulty,entry.difficulty,entry.slug);
+  assert.equal(canonical.kind,'leetcode',entry.slug);
+  assert.equal(canonical.order,exclusiveTime.order+index+1,entry.slug);
+  assert(!canonical.neetcode150&&!canonical.dashboardExtra,entry.slug);
+  assert(!untouched.some(question=>question.slug===entry.slug),entry.slug);
+  const progress={[entry.slug]:{...blankProgress,completions:1,submitted:true,repeat:true}};
+  assert(eligibleQuestions('all',progress).some(question=>question.slug===entry.slug),entry.slug);
+  assert.equal(questionPoints(entry.slug,difficultyPointUnits[canonical.difficulty]),1,entry.slug);
+}
 const completed=eligibleQuestions('all',saved).filter(q=>isCompleted(saved[q.slug]??blankProgress));
 assert.equal(completed.length,Object.keys(saved).filter(slug=>!hiddenPracticeSlugs.has(slug)).length);
 assert([...hiddenPracticeSlugs].every(slug=>!completed.some(question=>question.slug===slug)));

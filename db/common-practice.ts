@@ -3,19 +3,22 @@ import type {CommonPracticeQueue} from '../app/common-practice-input';
 const queueId='common-50';
 const sameOrder=(a:readonly string[],b:readonly string[])=>a.length===b.length&&a.every((id,index)=>id===b[index]);
 type QueueResult={status:'created'|'existing'|'conflict'|'ineligible';queue:CommonPracticeQueue;completedQuestionIds?:string[]};
+type AdditionResult={status:'appended'|'existing'|'missing'|'ineligible';queue:CommonPracticeQueue};
 
 export async function readCommonPracticeQueue(db:D1Database):Promise<CommonPracticeQueue>{
-  const [header,entries,solved]=await db.batch([
+  const [header,entries,additions,solved]=await db.batch([
     db.prepare('SELECT created_at AS createdAt FROM common_practice_queue WHERE id=?').bind(queueId),
     db.prepare('SELECT question_id AS questionId FROM common_practice_entries WHERE queue_id=? ORDER BY position').bind(queueId),
+    db.prepare('SELECT question_id AS questionId FROM common_practice_additions WHERE queue_id=? ORDER BY position').bind(queueId),
     db.prepare(`SELECT id AS questionId FROM progress WHERE completions>0 OR submitted!=0
       UNION SELECT question_id AS questionId FROM completion_events
       UNION SELECT question_id AS questionId FROM leetcode_daily_completions
       ORDER BY questionId`),
   ]);
   const createdAt=(header.results[0] as {createdAt:string}|undefined)?.createdAt??null;
-  const questionIds=(entries.results as {questionId:string}[]).map(row=>row.questionId);
-  if(createdAt!==null&&questionIds.length!==50||createdAt===null&&questionIds.length!==0)throw Error('Common practice queue membership is incomplete.');
+  const initialIds=(entries.results as {questionId:string}[]).map(row=>row.questionId);
+  const questionIds=[...initialIds,...(additions.results as {questionId:string}[]).map(row=>row.questionId)];
+  if(createdAt!==null&&initialIds.length!==50||createdAt===null&&questionIds.length!==0||new Set(questionIds).size!==questionIds.length)throw Error('Common practice queue membership is incomplete.');
   return {questionIds,solvedSlugs:(solved.results as {questionId:string}[]).map(row=>row.questionId),createdAt};
 }
 
@@ -25,7 +28,7 @@ export async function readCommonPracticeQueue(db:D1Database):Promise<CommonPract
 export async function seedCommonPracticeQueue(db:D1Database,questionIds:readonly string[],createdAt:string):Promise<QueueResult>{
   if(questionIds.length!==50||new Set(questionIds).size!==50)throw Error('A common practice queue requires exactly 50 distinct questions.');
   const existing=await readCommonPracticeQueue(db);
-  if(existing.createdAt!==null)return {status:sameOrder(existing.questionIds,questionIds)?'existing':'conflict',queue:existing};
+  if(existing.createdAt!==null)return {status:sameOrder(existing.questionIds.slice(0,50),questionIds)?'existing':'conflict',queue:existing};
   const candidates=questionIds.map(()=>'(?)').join(','),ordered=questionIds.map((_,index)=>'('+String(index+1)+',?)').join(',');
   const [header]=await db.batch([
     db.prepare(`WITH candidates(question_id) AS (VALUES ${candidates})
@@ -45,10 +48,37 @@ export async function seedCommonPracticeQueue(db:D1Database,questionIds:readonly
   ]);
   const queue=await readCommonPracticeQueue(db);
   if(Number(header.meta?.changes??0)===1){
-    if(!sameOrder(queue.questionIds,questionIds))throw Error('The common practice queue was not saved in its requested order.');
+    if(!sameOrder(queue.questionIds.slice(0,50),questionIds))throw Error('The common practice queue was not saved in its requested order.');
     return {status:'created',queue};
   }
-  if(queue.createdAt!==null)return {status:sameOrder(queue.questionIds,questionIds)?'existing':'conflict',queue};
+  if(queue.createdAt!==null)return {status:sameOrder(queue.questionIds.slice(0,50),questionIds)?'existing':'conflict',queue};
   const solved=new Set(queue.solvedSlugs);
   return {status:'ineligible',queue,completedQuestionIds:questionIds.filter(id=>solved.has(id))};
+}
+
+// Explicit additions have their own private rows. They never replace the
+// original 50 entries, create completions, or award points. Eligibility and
+// duplicate guards run in the INSERT so a racing completion cannot slip in.
+export async function appendCommonPracticeQuestion(db:D1Database,questionId:string):Promise<AdditionResult>{
+  const existing=await readCommonPracticeQueue(db);
+  if(existing.createdAt===null)return {status:'missing',queue:existing};
+  if(existing.questionIds.includes(questionId))return {status:'existing',queue:existing};
+  const [insert]=await db.batch([
+    db.prepare(`WITH requested(queue_id,question_id) AS (VALUES (?,?))
+      INSERT INTO common_practice_additions (queue_id,position,question_id)
+      SELECT requested.queue_id,
+        (SELECT COALESCE(MAX(position),0)+1 FROM common_practice_additions WHERE queue_id=requested.queue_id),
+        requested.question_id FROM requested
+      WHERE EXISTS (SELECT 1 FROM common_practice_queue WHERE id=requested.queue_id)
+        AND NOT EXISTS (SELECT 1 FROM common_practice_entries WHERE queue_id=requested.queue_id AND question_id=requested.question_id)
+        AND NOT EXISTS (SELECT 1 FROM common_practice_additions WHERE queue_id=requested.queue_id AND question_id=requested.question_id)
+        AND NOT EXISTS (SELECT 1 FROM progress WHERE id=requested.question_id AND (completions>0 OR submitted!=0))
+        AND NOT EXISTS (SELECT 1 FROM completion_events WHERE question_id=requested.question_id)
+        AND NOT EXISTS (SELECT 1 FROM leetcode_daily_completions WHERE question_id=requested.question_id)
+      ON CONFLICT(queue_id,question_id) DO NOTHING`).bind(queueId,questionId),
+  ]);
+  const queue=await readCommonPracticeQueue(db);
+  if(Number(insert.meta?.changes??0)===1)return {status:'appended',queue};
+  if(queue.questionIds.includes(questionId))return {status:'existing',queue};
+  return {status:queue.createdAt===null?'missing':'ineligible',queue};
 }

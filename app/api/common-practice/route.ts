@@ -1,8 +1,9 @@
 import {storage} from '../../../db/storage';
-import {readCommonPracticeQueue,seedCommonPracticeQueue} from '../../../db/common-practice';
-import {parseCommonPracticeSeed,validCommonPracticeCandidates} from '../../common-practice-input';
+import {readCommonPracticeQueue,seedCommonPracticeQueue,appendCommonPracticeQuestion} from '../../../db/common-practice';
+import {parseCommonPracticeSeed,validCommonPracticeCandidates,parseCommonPracticeAddition,validCommonPracticeAddition} from '../../common-practice-input';
 import {commonPracticeCandidateSlugs} from '../../common-practice-candidates';
 import {studyQuestions} from '../../study-catalog';
+import {hiddenPracticeSlugs} from '../../practice-exclusions';
 
 function response(value:unknown,status=200){return Response.json(value,{status,headers:{'Cache-Control':'no-store'}});}
 
@@ -21,7 +22,7 @@ export async function POST(request:Request){
     // A retry remains valid after its questions have been completed or the
     // public candidate pool changes. Existing membership is never replaced.
     if(existing.createdAt!==null){
-      const same=existing.questionIds.every((id,index)=>id===questionIds[index]);
+      const same=existing.questionIds.slice(0,50).every((id,index)=>id===questionIds[index]);
       return response({...existing,created:false,...(same?{}:{error:'Your fixed common practice queue already exists and cannot be replaced by this request.'})},same?200:409);
     }
     if(!validCommonPracticeCandidates(questionIds,commonPracticeCandidateSlugs,studyQuestions('all')))
@@ -33,5 +34,22 @@ export async function POST(request:Request){
   }catch(error){
     console.error('Common practice queue save failed',error);
     return response({error:'Could not save your common practice queue. Retrying the same selection is safe.'},503);
+  }
+}
+
+// Only an explicit owner request appends a known, unfinished problem. GET and
+// ordinary completion submissions never refill or expand the selected set.
+export async function PATCH(request:Request){
+  const questionId=parseCommonPracticeAddition(await request.json().catch(()=>null));
+  if(!questionId||!validCommonPracticeAddition(questionId,studyQuestions('all'),hiddenPracticeSlugs))
+    return response({error:'Choose a known, active LeetCode question to add.'},400);
+  try{
+    const result=await appendCommonPracticeQuestion(storage(),questionId);
+    if(result.status==='missing')return response({...result.queue,status:result.status,added:false,error:'Prepare the initial Common 50 set before adding questions.'},409);
+    if(result.status==='ineligible')return response({...result.queue,status:result.status,added:false,error:'This question already has completed progress or accepted history.'},409);
+    return response({...result.queue,status:result.status,added:result.status==='appended'},result.status==='appended'?201:200);
+  }catch(error){
+    console.error('Common practice addition failed',error);
+    return response({error:'Could not add the question. Retrying the same addition is safe.'},503);
   }
 }

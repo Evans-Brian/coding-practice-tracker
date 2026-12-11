@@ -49,3 +49,12 @@ export const commonPracticeEntries=sqliteTable('common_practice_entries',{
  uniqueIndex('common_practice_entries_queue_question_idx').on(table.queueId,table.questionId),
  check('common_practice_entries_position_check',sql`${table.position} BETWEEN 1 AND 50`),
 ]);
+export const commonPracticeAdditions=sqliteTable('common_practice_additions',{
+ queueId:text('queue_id').notNull().references(()=>commonPracticeQueue.id,{onDelete:'cascade'}),
+ position:integer('position').notNull(),
+ questionId:text('question_id').notNull(),
+},table=>[
+ primaryKey({columns:[table.queueId,table.position]}),
+ uniqueIndex('common_practice_additions_queue_question_idx').on(table.queueId,table.questionId),
+ check('common_practice_additions_position_check',sql`${table.position} > 0`),
+]);

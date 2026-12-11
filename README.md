@@ -15,7 +15,9 @@ and a daily points dashboard.
   normal notes, tries, completion, repeat, and points tracking. Completed questions
   leave the unfinished queue; repeat-marked members appear in Common Repeat and
   the main Repeat list. Cards show difficulty without generated strategy hints.
-  Membership and ordering live only in private D1; the fixed set does not refill.
+  Membership and ordering live only in private D1; the starting set does not refill.
+  Explicit additions append uncompleted questions without replacing the starting
+  50 or changing progress, notes, history, or points. Repeat requests are idempotent.
   Removed questions are hidden from practice and counts without changing stored
   membership, notes, completions, or historical points.
   The public candidate catalog comes from NeetCode's pinned practice metadata,

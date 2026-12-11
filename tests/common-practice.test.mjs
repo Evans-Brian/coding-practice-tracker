@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import {parseCommonPracticeSeed,validCommonPracticeCandidates} from '../app/common-practice-input.ts';
-import {readCommonPracticeQueue,seedCommonPracticeQueue} from '../db/common-practice.ts';
+import {parseCommonPracticeSeed,validCommonPracticeCandidates,parseCommonPracticeAddition,validCommonPracticeAddition} from '../app/common-practice-input.ts';
+import {readCommonPracticeQueue,seedCommonPracticeQueue,appendCommonPracticeQuestion} from '../db/common-practice.ts';
 
 const createdAt='2026-11-24T18:00:00.000Z';
 const catalog=Array.from({length:54},(_,index)=>({slug:'common-question-'+String(index+1).padStart(3,'0'),kind:'leetcode',difficulty:['Easy','Medium','Hard'][index%3]}));
@@ -151,4 +151,92 @@ test('a failed membership insert rolls back the header and all entries, and retr
   sqlite.exec('DROP TRIGGER fail_common_entry');
   assert.equal((await seedCommonPracticeQueue(db,selection,createdAt)).status,'created');
   assert.deepEqual((await readCommonPracticeQueue(db)).questionIds,selection);sqlite.close();
+});
+
+test('an explicit addition requires a safe, known active LeetCode question',()=>{
+  const id=catalog[50].slug;
+  assert.equal(parseCommonPracticeAddition({questionId:id}),id);
+  for(const value of [null,[],{},id,{questionIds:[id]},{questionId:null},{questionId:''},{questionId:'../secret'},{questionId:'Question'},{questionId:'a'.repeat(201)}])assert.equal(parseCommonPracticeAddition(value),null);
+  assert(validCommonPracticeAddition(id,catalog,new Set()));
+  assert.equal(validCommonPracticeAddition('unknown',catalog,new Set()),false);
+  assert.equal(validCommonPracticeAddition(id,catalog,new Set([id])),false);
+  assert.equal(validCommonPracticeAddition(id,[{slug:id,difficulty:'Medium',kind:'custom'}],new Set()),false);
+  assert.equal(validCommonPracticeAddition(id,[{slug:id,difficulty:'Unknown',kind:'leetcode'}],new Set()),false);
+});
+
+test('explicit additions preserve the starting 50, progress, points records, order, and seed retries',async()=>{
+  const {sqlite,db}=setup();await seedCommonPracticeQueue(db,selection,createdAt);
+  const id=catalog[50].slug,other=catalog[51].slug;
+  sqlite.prepare('INSERT INTO progress (id,notes,completions,tries,repeat,submitted) VALUES (?,?,0,2,1,0)').run(id,'Keep unfinished notes');
+  event(sqlite,selection[0]);history(sqlite,selection[1]);
+  sqlite.prepare('INSERT INTO study_credits (id,point_units,note,earned_day,created_at) VALUES (?,?,?,?,?)').run('extra-credit',1,'Study','2026-11-20',createdAt);
+  const tables=['progress','completion_events','leetcode_daily_completions','study_credits','common_practice_entries','common_practice_queue'];
+  const before=new Map(tables.map(table=>[table,sqlite.prepare('SELECT * FROM '+table).all()]));
+  const first=await appendCommonPracticeQuestion(db,id);
+  assert.equal(first.status,'appended');assert.deepEqual(first.queue.questionIds,[...selection,id]);assert.equal(first.queue.createdAt,createdAt);
+  const second=await appendCommonPracticeQuestion(db,other);
+  assert.equal(second.status,'appended');assert.deepEqual(second.queue.questionIds,[...selection,id,other]);
+  assert.deepEqual(sqlite.prepare('SELECT position,question_id FROM common_practice_additions ORDER BY position').all().map(row=>[row.position,row.question_id]),[[1,id],[2,other]]);
+  for(const table of tables)assert.deepEqual(sqlite.prepare('SELECT * FROM '+table).all(),before.get(table),table);
+  const replay=await seedCommonPracticeQueue(db,selection,'2026-11-25T18:00:00.000Z');
+  assert.equal(replay.status,'existing');assert.deepEqual(replay.queue.questionIds,[...selection,id,other]);
+  assert.equal((await seedCommonPracticeQueue(db,[...selection].reverse(),createdAt)).status,'conflict');sqlite.close();
+});
+
+test('addition retries and original-membership duplicates are idempotent, including after completion',async()=>{
+  const {sqlite,db}=setup();await seedCommonPracticeQueue(db,selection,createdAt);
+  const id=catalog[50].slug;
+  assert.equal((await appendCommonPracticeQuestion(db,selection[0])).status,'existing');
+  assert.equal((await appendCommonPracticeQuestion(db,id)).status,'appended');
+  event(sqlite,id);
+  const before=await readCommonPracticeQueue(db),result=await appendCommonPracticeQuestion(db,id);
+  assert.equal(result.status,'existing');assert.deepEqual(result.queue,before);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM common_practice_additions').get().count,1);sqlite.close();
+});
+
+test('additions require an existing initial queue and reject completion evidence from every source',async()=>{
+  {
+    const {sqlite,db}=setup(),result=await appendCommonPracticeQuestion(db,catalog[50].slug);
+    assert.equal(result.status,'missing');assert.equal(result.queue.createdAt,null);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM common_practice_queue').get().count,0);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM common_practice_additions').get().count,0);sqlite.close();
+  }
+  for(const source of ['count','submitted','event','history']){
+    const {sqlite,db}=setup();await seedCommonPracticeQueue(db,selection,createdAt);const id=catalog[50].slug;
+    if(source==='count'||source==='submitted')sqlite.prepare('INSERT INTO progress (id,notes,completions,submitted) VALUES (?,?,?,?)').run(id,'Keep notes',source==='count'?1:0,source==='submitted'?1:0);
+    else if(source==='event')event(sqlite,id);
+    else history(sqlite,id);
+    const tables=['progress','completion_events','leetcode_daily_completions','common_practice_entries'];
+    const before=new Map(tables.map(table=>[table,sqlite.prepare('SELECT * FROM '+table).all()]));
+    const result=await appendCommonPracticeQuestion(db,id);
+    assert.equal(result.status,'ineligible',source);assert.deepEqual(result.queue.questionIds,selection,source);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM common_practice_additions').get().count,0);
+    for(const table of tables)assert.deepEqual(sqlite.prepare('SELECT * FROM '+table).all(),before.get(table),table);sqlite.close();
+  }
+});
+
+test('the authoritative addition guard catches a completion arriving after the initial read',async()=>{
+  const {sqlite,db}=setup();await seedCommonPracticeQueue(db,selection,createdAt);const id=catalog[50].slug;let injected=false;
+  const racing={...db,batch:async statements=>{
+    if(!injected&&statements.some(statement=>statement.sql.includes('INSERT INTO common_practice_additions'))){event(sqlite,id);injected=true;}
+    return db.batch(statements);
+  }};
+  const result=await appendCommonPracticeQuestion(racing,id);
+  assert.equal(result.status,'ineligible');assert.deepEqual(result.queue.questionIds,selection);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM common_practice_additions').get().count,0);sqlite.close();
+});
+
+test('racing additions keep distinct ordered positions and duplicate requests append once',async()=>{
+  for(const same of [false,true]){
+    const {sqlite,db}=setup();await seedCommonPracticeQueue(db,selection,createdAt);
+    const id=catalog[50].slug,other=same?id:catalog[51].slug;let injected=false;
+    const racing={...db,batch:async statements=>{
+      if(!injected&&statements.some(statement=>statement.sql.includes('INSERT INTO common_practice_additions'))){injected=true;assert.equal((await appendCommonPracticeQuestion(db,other)).status,'appended');}
+      return db.batch(statements);
+    }};
+    const result=await appendCommonPracticeQuestion(racing,id);
+    assert.equal(result.status,same?'existing':'appended');
+    assert.deepEqual(result.queue.questionIds,[...selection,...(same?[id]:[other,id])]);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM common_practice_additions').get().count,same?1:2);sqlite.close();
+  }
 });
