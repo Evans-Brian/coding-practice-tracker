@@ -121,3 +121,12 @@ test('an invalid or failed initial load can be retried without exposing a false 
   await bank.load();assert.equal(bank.getSnapshot().ready,false);assert(bank.getSnapshot().error);
   good=true;await bank.load();assert.equal(bank.getSnapshot().ready,true);assert(bank.getSnapshot().removed.has('sort-an-array'));
 });
+
+test('the default browser transport uses the current bound fetch after startup',async()=>{
+  const previous=globalThis.fetch,bank=createQuestionBank();
+  let called=false;
+  try{
+    globalThis.fetch=async function(url){assert.equal(this,globalThis);assert.equal(url,'/api/question-bank');called=true;return ok([]);};
+    await bank.load();assert.equal(called,true);assert.equal(bank.getSnapshot().ready,true);
+  }finally{globalThis.fetch=previous;}
+});

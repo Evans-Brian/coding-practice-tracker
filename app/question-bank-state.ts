@@ -1,7 +1,8 @@
 type Notice={questionId:string;name:string;removed:boolean};
 type Snapshot={removed:ReadonlySet<string>;busy:ReadonlySet<string>;ready:boolean;error:string;notice:Notice|null};
 
-export function createQuestionBank(request:typeof fetch=fetch){
+// Resolve the browser transport when called, after hosted startup wrappers load.
+export function createQuestionBank(request:typeof fetch=(input,init)=>globalThis.fetch(input,init)){
   let state:Snapshot={removed:new Set(),busy:new Set(),ready:false,error:'',notice:null};
   let loading:Promise<void>|null=null;
   const pending=new Map<string,Promise<void>>(),listeners=new Set<()=>void>();
@@ -15,7 +16,7 @@ export function createQuestionBank(request:typeof fetch=fetch){
         const body=await response.json() as {removedQuestionIds?:unknown};
         if(!body||!Array.isArray(body.removedQuestionIds)||body.removedQuestionIds.some((id:unknown)=>typeof id!=='string'))throw Error();
         publish({removed:new Set<string>(body.removedQuestionIds),ready:true,error:''});
-      }catch{publish({error:'Your question bank couldn’t load. Try again.'});}
+      }catch(error){console.error('Question bank request failed',error);publish({error:'Your question bank couldn’t load. Try again.'});}
       finally{loading=null;}
     });
     return loading;
