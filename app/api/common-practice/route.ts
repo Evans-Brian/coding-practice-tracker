@@ -1,6 +1,6 @@
 import {storage} from '../../../db/storage';
-import {readCommonPracticeQueue,seedCommonPracticeQueue,appendCommonPracticeQuestion} from '../../../db/common-practice';
-import {parseCommonPracticeSeed,validCommonPracticeCandidates,parseCommonPracticeAddition,validCommonPracticeAddition} from '../../common-practice-input';
+import {readCommonPracticeQueue,seedCommonPracticeQueue,appendCommonPracticeQuestion,shuffleCommonPracticeQueue} from '../../../db/common-practice';
+import {parseCommonPracticeSeed,validCommonPracticeCandidates,parseCommonPracticeAddition,validCommonPracticeAddition,parseCommonPracticeShuffle} from '../../common-practice-input';
 import {commonPracticeCandidateSlugs} from '../../common-practice-candidates';
 import {studyQuestions} from '../../study-catalog';
 import {hiddenPracticeSlugs} from '../../practice-exclusions';
@@ -12,6 +12,15 @@ function response(value:unknown,status=200){return Response.json(value,{status,h
 export async function GET(){
   try{return response(await readCommonPracticeQueue(storage()));}
   catch(error){console.error('Common practice queue load failed',error);return response({error:'Could not load your common practice queue.'},503);}
+}
+
+export async function PUT(request:Request){
+  if(!parseCommonPracticeShuffle(await request.json().catch(()=>null)))return response({error:'Request an explicit shuffle.'},400);
+  try{
+    const queue=await shuffleCommonPracticeQueue(storage());
+    if(queue.createdAt===null)return response({...queue,shuffled:false,error:'Prepare the Common 50 set before shuffling.'},409);
+    return response({...queue,shuffled:true});
+  }catch(error){console.error('Common practice shuffle failed',error);return response({error:'Could not shuffle your questions. Try again.'},503);}
 }
 
 export async function POST(request:Request){
@@ -46,7 +55,7 @@ export async function PATCH(request:Request){
   try{
     const result=await appendCommonPracticeQuestion(storage(),questionId);
     if(result.status==='missing')return response({...result.queue,status:result.status,added:false,error:'Prepare the initial Common 50 set before adding questions.'},409);
-    if(result.status==='ineligible')return response({...result.queue,status:result.status,added:false,error:'This question already has completed progress or accepted history.'},409);
+    if(result.status==='ineligible')return response({...result.queue,status:result.status,added:false,error:'This question is already completed or removed from your question bank.'},409);
     return response({...result.queue,status:result.status,added:result.status==='appended'},result.status==='appended'?201:200);
   }catch(error){
     console.error('Common practice addition failed',error);

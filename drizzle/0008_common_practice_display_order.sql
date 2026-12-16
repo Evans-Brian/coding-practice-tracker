@@ -1,0 +1,1 @@
+ALTER TABLE `common_practice_queue` ADD `display_order` text;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./practice-theme.css";
+import {QuestionBankProvider} from './question-bank';
 
 export const metadata: Metadata = {
   title: "Coding Practice",
@@ -22,7 +23,7 @@ export default function RootLayout({
         {/* Keep the app's dark theme intact, including on streamed exercise pages. */}
         <meta name="darkreader-lock" content="true" />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased"><QuestionBankProvider>{children}</QuestionBankProvider></body>
     </html>
   );
 }

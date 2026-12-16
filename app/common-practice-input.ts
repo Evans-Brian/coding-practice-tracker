@@ -1,4 +1,8 @@
-export type CommonPracticeQueue={questionIds:string[];solvedSlugs:string[];createdAt:string|null};
+export type CommonPracticeQueue={questionIds:string[];solvedSlugs:string[];createdAt:string|null;displayOrder?:string[]};
+
+export function parseCommonPracticeShuffle(value:unknown):boolean{
+  return !!value&&typeof value==='object'&&!Array.isArray(value)&&'shuffle' in value&&value.shuffle===true;
+}
 type CommonPracticeQuestion={slug:string;difficulty:string;kind?:string};
 
 export function parseCommonPracticeAddition(value:unknown):string|null{

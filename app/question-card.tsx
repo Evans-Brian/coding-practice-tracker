@@ -8,6 +8,7 @@ import {createQuestionProgress} from './question-progress';
 import BinarySearchTips from './binary-search-tips';
 import DifficultyLabel from './difficulty-label';
 import QuestionRelevanceLabel from './question-relevance-label';
+import {useQuestionBank} from './question-bank';
 
 type Registry=Map<string,ReturnType<typeof createQuestionProgress>>;
 const ProgressRegistry=createContext<Registry|null>(null);
@@ -31,6 +32,7 @@ export default function Question({q,initial,onSubmitted,onSaved,variationHref,de
   showRelevance?:boolean;
   presentation?:'standard'|'common';
 }) {
+  const bank=useQuestionBank();
   const registry=useContext(ProgressRegistry);
   if(!registry)throw Error('Question progress provider is missing');
   let controller=registry.get(q.slug);
@@ -41,10 +43,21 @@ export default function Question({q,initial,onSubmitted,onSaved,variationHref,de
   const save=()=>controller.save(current());
   const triesId=idPrefix+'tries-'+q.slug,notesId=idPrefix+'notes-'+q.slug;
   const commonMode=presentation==='common';
+  const removeQuestion=async()=>{
+    // Keep any draft before the card and its duplicate copies disappear.
+    if(['Unsaved changes','Could not save. Retry below.'].includes(controller.getSnapshot().status)){
+      await controller.save(current());
+      if(controller.getSnapshot().status!=='Saved')return;
+    }
+    await bank.remove(q.slug,q.name);
+  }
+  if(!bank.isAvailable(q.slug))return null;
 
   return <article id={idPrefix+'question-'+q.slug} data-question-slug={q.slug} className={isCompleted(value)?'question completed':'question'}>
     <div className="question-title"><span className="question-id">{String(q.order).padStart(2,'0')}</span><div>
-      {q.kind==='custom'?<span className="custom-title">{q.name}</span>:<a href={'https://leetcode.com/problems/'+q.slug+'/'} target="_blank" rel="noopener noreferrer">{q.name}</a>}
+      <div className="question-name-row">{q.kind==='custom'?<span className="custom-title">{q.name}</span>:<a href={'https://leetcode.com/problems/'+q.slug+'/'} target="_blank" rel="noopener noreferrer">{q.name}</a>}
+        <button type="button" className="remove-question" aria-label={'Remove '+q.name+' from question bank'} title="Remove from question bank" disabled={busy||submitting||bank.busy.has(q.slug)} onPointerDown={event=>event.preventDefault()} onClick={()=>void removeQuestion()}><span aria-hidden="true">×</span></button>
+      </div>
       <p><DifficultyLabel difficulty={q.difficulty} estimated={q.kind==='custom'}/>{showTopic&&!commonMode&&<> {topicLabel}</>}</p>
       {!commonMode&&description&&<p className="question-description">{description}</p>}
       {!commonMode&&showRelevance&&<QuestionRelevanceLabel question={q}/>}

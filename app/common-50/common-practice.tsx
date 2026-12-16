@@ -6,14 +6,15 @@ import Question,{QuestionProgressProvider} from '../question-card';
 import {blankProgress,isCompleted,type Progress} from '../progress-state';
 import {neetcodeQuestions,studyQuestions,type StudyQuestion} from '../study-catalog';
 import {commonProgressAfterSave,commonQuestionVisible,type CommonPracticeView} from './common-practice-state';
-import {hiddenPracticeSlugs} from '../practice-exclusions';
+import {useQuestionBank} from '../question-bank';
 
-type CommonSelection={questionIds:string[];solvedSlugs:string[];createdAt:string|null};
+type CommonSelection={questionIds:string[];solvedSlugs:string[];createdAt:string|null;displayOrder?:string[]};
 type CommonState={selection:CommonSelection;progress:Record<string,Progress>};
 const catalog=studyQuestions('all');
 const bySlug=new Map(catalog.map(question=>[question.slug,question]));
 
 export default function CommonPractice({view='practice'}:{view?:CommonPracticeView}){
+  const bank=useQuestionBank();
   const [state,setState]=useState<CommonState|null>(null);
   const [error,setError]=useState(false),[notice,setNotice]=useState('');
   const repeatView=view==='repeat';
@@ -42,9 +43,9 @@ export default function CommonPractice({view='practice'}:{view?:CommonPracticeVi
   function saveProgress(slug:string,value:Progress){
     setState(previous=>previous?{...previous,progress:commonProgressAfterSave(previous.progress,view,slug,value)}:previous);
   }
-  const members:StudyQuestion[]=(state?.selection.questionIds??[])
+  const members:StudyQuestion[]=(state?.selection.displayOrder??state?.selection.questionIds??[])
     .map((slug,index)=>({...bySlug.get(slug)!,order:index+1}))
-    .filter(question=>!hiddenPracticeSlugs.has(question.slug));
+    .filter(question=>bank.isAvailable(question.slug));
   const solved=new Set(state?.selection.solvedSlugs??[]);
   const progress=state?.progress;
   const completed=(question:StudyQuestion)=>isCompleted(progress?.[question.slug]??blankProgress);
@@ -52,9 +53,9 @@ export default function CommonPractice({view='practice'}:{view?:CommonPracticeVi
   const repeats=members.filter(question=>commonQuestionVisible(question.slug,progress,solved,'repeat'));
   const unfinished=members.filter(question=>commonQuestionVisible(question.slug,progress,solved,'practice'));
   const visible=repeatView?repeats:unfinished;
-  const allCompleted=catalog.filter(question=>!hiddenPracticeSlugs.has(question.slug)&&completed(question));
+  const allCompleted=catalog.filter(question=>bank.isAvailable(question.slug)&&completed(question));
   const counts=state?{
-    neetcode:neetcodeQuestions.filter(question=>!hiddenPracticeSlugs.has(question.slug)&&completed(question)).length,
+    neetcode:neetcodeQuestions.filter(question=>bank.isAvailable(question.slug)&&completed(question)).length,
     repeat:allCompleted.filter(question=>progress?.[question.slug].repeat).length,
     done:allCompleted.filter(question=>!progress?.[question.slug].repeat).length,
   }:null;

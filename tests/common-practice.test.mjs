@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import {parseCommonPracticeSeed,validCommonPracticeCandidates,parseCommonPracticeAddition,validCommonPracticeAddition} from '../app/common-practice-input.ts';
-import {readCommonPracticeQueue,seedCommonPracticeQueue,appendCommonPracticeQuestion} from '../db/common-practice.ts';
+import {parseCommonPracticeSeed,validCommonPracticeCandidates,parseCommonPracticeAddition,validCommonPracticeAddition,parseCommonPracticeShuffle} from '../app/common-practice-input.ts';
+import {readCommonPracticeQueue,seedCommonPracticeQueue,appendCommonPracticeQuestion,shuffleCommonPracticeQueue} from '../db/common-practice.ts';
 
 const createdAt='2026-11-24T18:00:00.000Z';
 const catalog=Array.from({length:54},(_,index)=>({slug:'common-question-'+String(index+1).padStart(3,'0'),kind:'leetcode',difficulty:['Easy','Medium','Hard'][index%3]}));
@@ -29,6 +29,36 @@ function event(sqlite,questionId,submissionId='manual-attempt'){
 function history(sqlite,questionId){
   sqlite.prepare('INSERT INTO leetcode_daily_completions (question_id,completed_day,name,difficulty,point_units,imported_at) VALUES (?,?,?,?,?,?)').run(questionId,'2026-11-20','Question','Medium',2,createdAt);
 }
+
+test('shuffle requests must be explicit and an absent queue stays absent',async()=>{
+  assert.equal(parseCommonPracticeShuffle({shuffle:true}),true);
+  for(const value of [null,[],{},true,{shuffle:false},{shuffle:1},{shuffle:'true'}])assert.equal(parseCommonPracticeShuffle(value),false);
+  const {sqlite,db}=setup();
+  assert.deepEqual(await shuffleCommonPracticeQueue(db),{questionIds:[],solvedSlugs:[],createdAt:null});
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM common_practice_queue').get().count,0);sqlite.close();
+});
+
+test('saved shuffle survives reloads and preserves membership, notes, completion evidence, and subsequent additions',async()=>{
+  const {sqlite,db}=setup();await seedCommonPracticeQueue(db,selection,createdAt);
+  await appendCommonPracticeQuestion(db,catalog[50].slug);
+  sqlite.prepare('INSERT INTO progress (id,notes,completions,tries,repeat,submitted) VALUES (?,?,2,3,1,1)').run(selection[0],'Keep my notes');
+  event(sqlite,selection[0]);history(sqlite,selection[0]);
+  const tables=['common_practice_entries','common_practice_additions','progress','completion_events','leetcode_daily_completions','study_credits'];
+  const before=tables.map(table=>sqlite.prepare('SELECT * FROM '+table).all());
+  const original=await readCommonPracticeQueue(db);
+  const shuffled=await shuffleCommonPracticeQueue(db,()=>.999);
+  assert.deepEqual(shuffled.questionIds,original.questionIds);
+  assert.notDeepEqual(shuffled.displayOrder,original.questionIds);
+  assert.deepEqual([...shuffled.displayOrder].sort(),[...original.questionIds].sort());
+  assert.equal(new Set(shuffled.displayOrder).size,original.questionIds.length);
+  assert.deepEqual(await readCommonPracticeQueue(db),shuffled);
+  assert.equal(shuffled.createdAt,createdAt);
+  assert.deepEqual(tables.map(table=>sqlite.prepare('SELECT * FROM '+table).all()),before);
+  assert.equal((await seedCommonPracticeQueue(db,selection,createdAt)).status,'existing');
+  const extended=await appendCommonPracticeQuestion(db,catalog[51].slug);
+  assert.deepEqual(extended.queue.displayOrder,[...shuffled.displayOrder,catalog[51].slug]);
+  assert.deepEqual(extended.queue.questionIds,[...original.questionIds,catalog[51].slug]);sqlite.close();
+});
 
 test('accepts exactly 50 distinct safe question IDs and validates public candidates and all three difficulties',()=>{
   const input={questionIds:selection},before=structuredClone(input),parsed=parseCommonPracticeSeed(input);

@@ -7,6 +7,10 @@ and a daily points dashboard.
 ## Features
 
 - Problems grouped by topic and difficulty, with links to LeetCode.
+- Each question card has an × to remove it from the entire practice bank, with
+  Undo after removal. Removals persist privately across devices and affect all
+  queues, random pickers, summaries, and navigation counts. Notes, completions,
+  queue membership, historical points, and daily charts remain recorded.
 - Prefix Sums & Prefix Techniques sits next to Arrays & Hashing in practice,
   Repeat, and Done. It groups Product of Array Except Self, Maximum Subarray,
   and Meeting Rooms II while preserving their canonical IDs and saved progress.
@@ -18,6 +22,8 @@ and a daily points dashboard.
   Membership and ordering live only in private D1; the starting set does not refill.
   Explicit additions append uncompleted questions without replacing the starting
   50 or changing progress, notes, history, or points. Repeat requests are idempotent.
+  Explicit shuffles save a private display order that survives reloads; canonical
+  membership and completion tracking retain their original IDs and ordering.
   Removed questions are hidden from practice and counts without changing stored
   membership, notes, completions, or historical points.
   The public candidate catalog comes from NeetCode's pinned practice metadata,

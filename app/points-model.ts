@@ -82,7 +82,7 @@ export function localDay(date:Date) {
 export function shiftDay(day:string,offset:number) {
   const date=new Date(day+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+offset);return date.toISOString().slice(0,10);
 }
-export function buildPointsDashboard(events:CompletionEvent[],progress:PointProgress[],questions:PointQuestion[],now=new Date(),credits:StudyCredit[]=[],history:LeetcodeHistory={entries:[]}) {
+export function buildPointsDashboard(events:CompletionEvent[],progress:PointProgress[],questions:PointQuestion[],now=new Date(),credits:StudyCredit[]=[],history:LeetcodeHistory={entries:[]},removedQuestionIds:ReadonlySet<string>=new Set()) {
   const today=localDay(now),lookup=new Map(questions.map(q=>[q.slug,q]));
   const groups=new Map<string,Map<string,DailyProblem>>(),attemptsByDay=new Map<string,number>(),datedAttempts=new Map<string,number>();
   for(const event of [...events].sort((a,b)=>a.completedAt.localeCompare(b.completedAt))) {
@@ -122,7 +122,7 @@ export function buildPointsDashboard(events:CompletionEvent[],progress:PointProg
   if(firstDay){const start=firstDay>shiftDay(today,-13)?firstDay:shiftDay(today,-13);for(let day=start;day<=today;day=shiftDay(day,1)){chart.push({day,points:byDay.get(day)?.points??0,questions:byDay.get(day)?.questions??0});}}
   let undatedAttempts=0,undatedQuestions=0;
   for(const row of progress){const undated=Math.max(0,Math.max(row.completions,row.submitted?1:0)-(datedAttempts.get(row.id)??0));undatedAttempts+=undated;if(undated)undatedQuestions++;}
-  const completed=progress.filter(p=>!hiddenPracticeSlugs.has(p.id)&&(p.submitted||p.completions>0));
+  const completed=progress.filter(p=>!hiddenPracticeSlugs.has(p.id)&&!removedQuestionIds.has(p.id)&&(p.submitted||p.completions>0));
   return {today,timeZone:pointsTimeZone,days,chart,
     todayPoints:byDay.get(today)?.points??0,todayQuestions:byDay.get(today)?.questions??0,
     weekPoints:days.filter(day=>day.day>=shiftDay(today,-6)&&day.day<=today).reduce((sum,day)=>sum+day.points,0),

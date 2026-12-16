@@ -10,21 +10,23 @@ import StudyHeader from './study-header';
 import {classifyQuestionTier,sectionsForPracticePage,sectionsForAllTopics,studyTiers,prefixPracticeSlugs,prefixPracticeTitle,type DisplaySection,type PracticePage} from './study-priorities';
 import {RelevanceGuide} from './question-relevance-label';
 import {hiddenPracticeSlugs} from './practice-exclusions';
+import {useQuestionBank} from './question-bank';
 const prioritizedQuestions=dashboardQuestions.filter(q=>!hiddenPracticeSlugs.has(q.slug)&&classifyQuestionTier(q)==='prioritized');
 const notPrioritizedQuestions=dashboardQuestions.filter(q=>!hiddenPracticeSlugs.has(q.slug)&&classifyQuestionTier(q)==='not-prioritized');
 export default function Tracker({view='practice',catalog=view==='practice'?'neetcode':'all',practicePage='main'}:{view?:'practice'|'repeat'|'done';catalog?:StudyCatalog;practicePage?:PracticePage}){
+ const bank=useQuestionBank();
  const [data,setData]=useState<Record<string,Progress>|null>(null),[error,setError]=useState(false),[notice,setNotice]=useState('');
  async function load(){setError(false);try{const res=await fetch('/api/progress',{cache:'no-store'});if(!res.ok)throw Error();setData(await res.json());}catch{setError(true);}}
  useEffect(()=>{load();},[]);
  const isNeetcode=catalog==='neetcode';
  const isNotPrioritizedPage=isNeetcode&&practicePage==='not-prioritized';
- const groups=studyGroups(catalog),eligible=eligibleQuestions(catalog,data);
+ const groups=studyGroups(catalog),eligible=eligibleQuestions(catalog,data).filter(q=>bank.isAvailable(q.slug));
  const sections:readonly DisplaySection[]=isNeetcode?sectionsForPracticePage(practicePage):sectionsForAllTopics(groups);
- const allEligible=eligibleQuestions('all',data);
+ const allEligible=eligibleQuestions('all',data).filter(q=>bank.isAvailable(q.slug));
  const visible=eligible.filter(q=>!isNeetcode||sections.some(section=>section.matches(q))).filter(q=>{const p=data?.[q.slug]??blank;return view==='practice'?!isCompleted(p):isCompleted(p)&&p.repeat===(view==='repeat');});
  const count=(v:'repeat'|'done')=>allEligible.filter(q=>{const p=data?.[q.slug]??blank;return isCompleted(p)&&p.repeat===(v==='repeat');}).length;
- const completedCount=neetcodeQuestions.filter(q=>!hiddenPracticeSlugs.has(q.slug)&&isCompleted(data?.[q.slug]??blank)).length;
- const summaryQuestions=isNotPrioritizedPage?notPrioritizedQuestions:prioritizedQuestions;
+ const completedCount=neetcodeQuestions.filter(q=>bank.isAvailable(q.slug)&&isCompleted(data?.[q.slug]??blank)).length;
+ const summaryQuestions=(isNotPrioritizedPage?notPrioritizedQuestions:prioritizedQuestions).filter(q=>bank.isAvailable(q.slug));
  const summaryCompletedCount=summaryQuestions.filter(q=>isCompleted(data?.[q.slug]??blank)).length;
  const summaryDifficulties=(['Easy','Medium','Hard'] as const).map(name=>({name,total:summaryQuestions.filter(q=>q.difficulty===name).length}));
  const summaryLabel=isNotPrioritizedPage?'Not Prioritized progress':'Prioritized progress';
