@@ -93,7 +93,7 @@ for(const [index,entry] of commonPracticeExtraDefinitions.entries()){
   assert(!untouched.some(question=>question.slug===entry.slug),entry.slug);
   const progress={[entry.slug]:{...blankProgress,completions:1,submitted:true,repeat:true}};
   assert(eligibleQuestions('all',progress).some(question=>question.slug===entry.slug),entry.slug);
-  assert.equal(questionPoints(entry.slug,difficultyPointUnits[canonical.difficulty]),1,entry.slug);
+  assert.equal(questionPoints(entry.slug,difficultyPointUnits[canonical.difficulty]),{Easy:.5,Medium:1,Hard:2}[entry.difficulty],entry.slug);
 }
 const completed=eligibleQuestions('all',saved).filter(q=>isCompleted(saved[q.slug]??blankProgress));
 assert.equal(completed.length,Object.keys(saved).filter(slug=>!hiddenPracticeSlugs.has(slug)).length);
