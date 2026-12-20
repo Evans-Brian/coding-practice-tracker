@@ -65,9 +65,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .random-question-controls { display: flex; align-items: flex-end; gap: 10px; }
 .random-question-controls label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
 .random-question select { background: var(--input); border: 1px solid #45454f; border-radius: 5px; padding: 7px 10px; color: var(--text); font-size: 13px; min-height: 34px; }
-.random-question-controls .submit { font-size: 13px; padding: 7px 12px; min-height: 34px; cursor: pointer; }
-.random-question-controls .submit:disabled { cursor: default; }
+.random-question-controls .submit, .random-question-controls .save { font-size: 13px; padding: 7px 12px; min-height: 34px; cursor: pointer; }
+.random-question-controls button:disabled { cursor: default; }
 .random-question-result { min-width: 0; flex-basis: 100%; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+.random-question-last-done { margin: 0 0 10px; }
 .random-question-card { border-radius: 8px; }
 .random-question-announcement { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .study-main .study-tier { margin-top: 34px; }

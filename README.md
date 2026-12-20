@@ -42,8 +42,9 @@ and a daily points dashboard.
   Follow-ups remain nested after completion and do not change Google rankings
   or the main NeetCode catalog.
 - An unfinished-question picker that respects study priorities.
-- A random picker on Repeat, with difficulty filters and the same inline question
-  card and shared notes as the topic list. It draws from questions marked to repeat.
+- Random and least-recently-done pickers on Repeat, with difficulty filters and
+  the same inline question card and shared notes as the topic list. The latter
+  uses tracker and imported LeetCode completion history, with undated work first.
 - Both random pickers offer Any difficulty to draw from their full eligible list.
 - Three study tiers, with LRU Cache first in Medium Priority and only the
   Prioritized tier included in the main-page random picker and prioritized progress.

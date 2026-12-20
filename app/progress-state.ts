@@ -5,6 +5,8 @@ export type Progress = {
   repeat: boolean;
   submitted: boolean;
   retained: boolean;
+  lastCompletedDay?: string | null;
+  lastCompletedAt?: string | null;
 };
 
 export const blankProgress: Progress = {
