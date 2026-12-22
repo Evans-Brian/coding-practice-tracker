@@ -6,6 +6,12 @@ and a daily points dashboard.
 
 ## Features
 
+- Yelp has its own page with shared notes, tries, completion and repeat tracking.
+  The December 22, 2026 source check found no questions in either the last three
+  or six months, so the page uses the requested six-month window and shows an
+  explicit empty result. The 27-question all-time source is linked separately.
+  Source windows and the check date are visible; older questions are not presented
+  as recent reports. Matching questions reuse canonical progress and points IDs.
 - Problems grouped by topic and difficulty, with links to LeetCode.
 - Each question card has an × to remove it from the entire practice bank, with
   Undo after removal. Removals persist privately across devices and affect all

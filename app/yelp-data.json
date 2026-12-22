@@ -1,0 +1,14 @@
+{
+  "company": "Yelp",
+  "period": "Last 6 months",
+  "retrievedOn": "2026-12-22",
+  "sourceUrl": "https://leetcode.com/company/yelp/?favoriteSlug=yelp-six-months",
+  "complete": true,
+  "recentWindows": [
+    {"months": 3, "totalQuestions": 0, "sourceUrl": "https://leetcode.com/company/yelp/?favoriteSlug=yelp-three-months"},
+    {"months": 6, "totalQuestions": 0, "sourceUrl": "https://leetcode.com/company/yelp/?favoriteSlug=yelp-six-months"}
+  ],
+  "allTimeQuestionCount": 27,
+  "allTimeSourceUrl": "https://leetcode.com/company/yelp/?favoriteSlug=yelp-all",
+  "questions": []
+}

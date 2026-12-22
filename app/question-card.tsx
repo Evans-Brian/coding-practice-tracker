@@ -18,7 +18,7 @@ export function QuestionProgressProvider({children}:{children:ReactNode}) {
   return <ProgressRegistry.Provider value={registry.current}>{children}</ProgressRegistry.Provider>;
 }
 
-export default function Question({q,initial,onSubmitted,onSaved,variationHref,description,idPrefix='',showTopic=true,topicLabel=q.theme,showBinarySearchTips=false,showRelevance=true,presentation='standard'}:{
+export default function Question({q,initial,onSubmitted,onSaved,variationHref,description,idPrefix='',showTopic=true,topicLabel=q.theme,showBinarySearchTips=false,showRelevance=true,presentation='standard',sourceLabel}:{
   q:StudyQuestion;
   initial:Progress;
   onSubmitted:(progress:Progress)=>void;
@@ -31,6 +31,7 @@ export default function Question({q,initial,onSubmitted,onSaved,variationHref,de
   showBinarySearchTips?:boolean;
   showRelevance?:boolean;
   presentation?:'standard'|'common';
+  sourceLabel?:string;
 }) {
   const bank=useQuestionBank();
   const registry=useContext(ProgressRegistry);
@@ -62,10 +63,10 @@ export default function Question({q,initial,onSubmitted,onSaved,variationHref,de
       {!commonMode&&description&&<p className="question-description">{description}</p>}
       {!commonMode&&showRelevance&&<QuestionRelevanceLabel question={q}/>}
       {!commonMode&&showTopic&&showBinarySearchTips&&<p className="evidence"><BinarySearchTips/></p>}
-      <p className="question-source"><span>{commonMode?'Common 50':q.dashboardExtra?'Extra practice':q.neetcode150?'NeetCode 150':q.grind75?'Grind 75':q.googleTop50?'Google Top 50':q.googleLastMonth?'Google · Last 30 Days':q.stockFollowUp?'Stock follow-up':q.kind==='custom'?'Custom drill':'Extra'}</span>
+      <p className="question-source"><span>{commonMode?'Common 50':sourceLabel??(q.dashboardExtra?'Extra practice':q.neetcode150?'NeetCode 150':q.grind75?'Grind 75':q.googleTop50?'Google Top 50':q.googleLastMonth?'Google · Last 30 Days':q.stockFollowUp?'Stock follow-up':q.kind==='custom'?'Custom drill':'Extra')}</span>
         {isCompleted(value)&&<span className="completion-badge">Completed{value.repeat?' · repeat':''}</span>}
         </p>
-      {!commonMode&&!q.neetcode150&&!q.dashboardExtra&&!q.googleTop50&&!q.googleLastMonth&&!q.stockFollowUp&&!isCurrentQuestion(q.slug)&&<p className="retained">Kept because you completed it</p>}
+      {!commonMode&&!sourceLabel&&!q.neetcode150&&!q.dashboardExtra&&!q.googleTop50&&!q.googleLastMonth&&!q.stockFollowUp&&!isCurrentQuestion(q.slug)&&<p className="retained">Kept because you completed it</p>}
     </div></div>
     <div className="fields"><div><label>Completions</label><div className="counter"><output aria-label={'Completion count for '+q.name}>{value.completions}</output></div></div>
       <div><label htmlFor={triesId}>Tries on last attempt</label><input id={triesId} type="number" disabled={submitting} min="0" step="1" placeholder="—" value={value.tries??''}
